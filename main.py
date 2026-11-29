@@ -104,8 +104,7 @@ HP_ICON_SPACING = 2.4
 HP_Y = HUD_MARGIN + HUD_HEIGHT + HP_ICON_SIZE / 2
 JETPACK_FUEL_MAX = 100.0
 JETPACK_FUEL_DRAIN_PER_SECOND = 46.8
-DAY_DURATION = 180.0
-NIGHT_DURATION = 30.0
+DAY_DURATION = 120.0
 TOTAL_FLOORS = 30
 PLATFORM_WIDTH = 110
 PLATFORM_HEIGHT = 14
@@ -287,7 +286,7 @@ def generate_random_map():
                 platform
                 for platform in platforms
                 if platform[0] == room
-                and platform[2] >= 220
+                and SHELTER_HEIGHT + 40 <= platform[2] <= 720 - SHELTER_HEIGHT - 40
             ]
             shelter_platform = shelter_candidates[randrange(len(shelter_candidates))]
             shelter_x = shelter_platform[1]
@@ -443,13 +442,14 @@ def main():
         hp = 3
         collected_batteries = set()
         camera_room = 0
-        day_elapsed = DAY_DURATION - 70.0
+        day_elapsed = 0.0
         day_number = 1
         is_night = False
         game_over = False
         night_elapsed = 0.0
         shelter_rest_used = False
         shelter_warning_until = 0.0
+        shelter_transition_until = 0.0
         fuel_was_full_or_above_zero = True
         previous_time = perf_counter()
         idle_animation_start = previous_time
@@ -461,9 +461,12 @@ def main():
             delta_time = min(current_time - previous_time, 0.1)
             previous_time = current_time
             night_movement_allowed = (
-                not is_night
-                or night_elapsed < NIGHT_DURATION
-            ) and not game_over
+                not game_over
+                and (
+                    shelter_transition_until <= 0
+                    or perf_counter() >= shelter_transition_until
+                )
+            )
 
             for event in get_events():
                 if event.type == SDL_QUIT:
@@ -476,13 +479,14 @@ def main():
                         player_height = 0.0
                         vertical_velocity = 0.0
                         is_airborne = False
+                        shelter_transition_until = 0.0
                         landing_until = 0.0
                         hp = 3
                         jetpack_fuel = JETPACK_FUEL_MAX
                         fuel_was_full_or_above_zero = True
                         collected_batteries = set()
                         camera_room = 0
-                        day_elapsed = DAY_DURATION - 70.0
+                        day_elapsed = 0.0
                         day_number = 1
                         is_night = False
                         game_over = False
@@ -540,14 +544,24 @@ def main():
                 break
 
             if not game_over:
-                if not is_night:
+                if (
+                    shelter_transition_until <= 0
+                    or current_time >= shelter_transition_until
+                ):
+                    if shelter_transition_until > 0:
+                        shelter_transition_until = 0.0
+                        day_elapsed = 0.0
+                        day_number += 1
+                        is_night = False
+                        night_elapsed = 0.0
+
+                if (
+                    not is_night
+                    and shelter_transition_until <= 0
+                ):
                     day_elapsed += delta_time
                     if day_elapsed >= DAY_DURATION:
                         day_elapsed = DAY_DURATION
-                        is_night = True
-                        night_elapsed = 0.0
-                else:
-                    night_elapsed += delta_time
 
                 player_touching_shelter = False
                 resting_shelter = None
@@ -577,39 +591,38 @@ def main():
                 if (
                     player_touching_shelter
                     and not shelter_rest_used
-                    and hp >= 3
+                    and hp >= 2
                 ):
                     shelter_rest_used = True
-                    hp -= 3
-                    day_elapsed = 0.0
-                    day_number += 1
-                    is_night = False
-                    night_elapsed = 0.0
-                    if resting_shelter:
-                        player_x = resting_shelter[1]
-                        player_height = (
-                            resting_shelter[0] * CANVAS_HEIGHT
-                            + resting_shelter[2]
-                            + PLATFORM_RENDER_OFFSET_Y
-                            + PLATFORM_CONTACT_OFFSET_Y
-                        )
+                    hp -= 2
+                    if hp <= 0:
+                        game_over = True
                     else:
-                        player_x = CANVAS_WIDTH // 2
-                        player_height = 0.0
-                    vertical_velocity = 0.0
-                    is_airborne = False
+                        shelter_transition_until = current_time + 2.0
+                        if resting_shelter:
+                            player_x = resting_shelter[1]
+                            player_height = (
+                                resting_shelter[0] * CANVAS_HEIGHT
+                                + resting_shelter[2]
+                                + PLATFORM_RENDER_OFFSET_Y
+                                + PLATFORM_CONTACT_OFFSET_Y
+                            )
+                        else:
+                            player_x = CANVAS_WIDTH // 2
+                            player_height = 0.0
+                        vertical_velocity = 0.0
+                        is_airborne = False
                 elif (
                     player_touching_shelter
                     and not shelter_rest_used
-                    and hp < 3
+                    and hp < 2
                 ):
                     shelter_warning_until = current_time + 2.0
                 elif not player_touching_shelter:
                     shelter_rest_used = False
 
                 if (
-                    is_night
-                    and night_elapsed >= NIGHT_DURATION
+                    day_elapsed >= DAY_DURATION
                     and not player_touching_shelter
                 ):
                     game_over = True
@@ -625,6 +638,10 @@ def main():
                     if hp > 0:
                         jetpack_fuel = JETPACK_FUEL_MAX
                         fuel_was_full_or_above_zero = True
+                    else:
+                        jetpack_fuel = 0.0
+                        jetpack_pressed = False
+                        game_over = True
             jetpack_active = (
                 jetpack_pressed
                 and jetpack_fuel > 0
@@ -640,7 +657,7 @@ def main():
             )
             movement_speed_multiplier = (
                 0.70
-                if is_night or remaining_day_seconds <= 30.0
+                if remaining_day_seconds <= 30.0
                 else 1.0
             )
             if direction and night_movement_allowed:
@@ -892,12 +909,15 @@ def main():
                 )
                 if (
                     battery_index not in collected_batteries
-                    and hp < HP_MAX
+                    and (hp < HP_MAX or jetpack_fuel < JETPACK_FUEL_MAX)
                     and camera_room == battery_room
                     and abs(player_x - battery_x) < (PLAYER_SIZE + BATTERY_SIZE) / 2
                     and abs(frame_y - camera_y - battery_screen_y) < (PLAYER_SIZE + BATTERY_SIZE) / 2
                 ):
-                    hp += 1
+                    if hp < HP_MAX:
+                        hp += 1
+                    jetpack_fuel = JETPACK_FUEL_MAX
+                    fuel_was_full_or_above_zero = True
                     collected_batteries.add(battery_index)
             flip = "h" if facing < 0 else ""
 
@@ -908,16 +928,7 @@ def main():
             screen_shake_x = 0
             screen_shake_y = 0
             if not game_over:
-                if is_night:
-                    night_shake_progress = night_elapsed / NIGHT_DURATION
-                    shake_progress = 0.5 + 0.5 * min(
-                        1.0,
-                        night_shake_progress,
-                    )
-                    shake_amplitude = round(
-                        2 + shake_progress * 2
-                    )
-                elif remaining_day_seconds <= 30.0:
+                if remaining_day_seconds <= 30.0:
                     shake_progress = (
                         30.0 - remaining_day_seconds
                     ) / 30.0
@@ -965,9 +976,7 @@ def main():
                     12,
                 )
 
-            if is_night:
-                darkness_alpha = 255
-            elif remaining_day_seconds <= 60.0:
+            if remaining_day_seconds <= 60.0:
                 elapsed_warning_seconds = 60.0 - remaining_day_seconds
                 darkness_alpha = round(
                     min(255, elapsed_warning_seconds / 60.0 * 255)
@@ -1073,19 +1082,16 @@ def main():
                     HP_ICON_SIZE,
                     HP_ICON_SIZE,
                 )
-            if is_night:
-                timer_text = f"{day_number}일차  밤"
-            else:
-                remaining_seconds = max(
-                    0,
-                    int(DAY_DURATION - day_elapsed + 0.999),
-                )
-                remaining_minutes = remaining_seconds // 60
-                remaining_remainder = remaining_seconds % 60
-                timer_text = (
-                    f"{day_number}일차  낮 "
-                    f"{remaining_minutes:02d}:{remaining_remainder:02d}"
-                )
+            remaining_seconds = max(
+                0,
+                int(DAY_DURATION - day_elapsed + 0.999),
+            )
+            remaining_minutes = remaining_seconds // 60
+            remaining_remainder = remaining_seconds % 60
+            timer_text = (
+                f"{day_number}일차 폭풍까지 남은 시간"
+                f"{remaining_minutes:02d}:{remaining_remainder:02d}"
+            )
             timer_text_width = sum(
                 28 if "가" <= character <= "힣" else 14
                 for character in timer_text
@@ -1100,7 +1106,7 @@ def main():
                 shelter_warning_until > 0
                 and current_time < shelter_warning_until
             ):
-                warning_text = "[전지가 부족합니다. 최소 3칸 필요]"
+                warning_text = "[전지가 부족합니다. 최소 2칸 필요]"
                 warning_width = sum(
                     14 if "가" <= character <= "힣" else 7
                     for character in warning_text
@@ -1111,18 +1117,75 @@ def main():
                     warning_text,
                     (255, 80, 80),
                 )
+            if (
+                shelter_transition_until > 0
+                and current_time < shelter_transition_until
+            ):
+                transition_elapsed = 2.0 - (
+                    shelter_transition_until - current_time
+                )
+                if transition_elapsed < 0.5:
+                    transition_alpha = round(
+                        transition_elapsed / 0.5 * 255
+                    )
+                elif transition_elapsed > 1.5:
+                    transition_alpha = round(
+                        (2.0 - transition_elapsed) / 0.5 * 255
+                    )
+                else:
+                    transition_alpha = 255
+                draw_rectangle(
+                    0,
+                    0,
+                    CANVAS_WIDTH,
+                    CANVAS_HEIGHT,
+                    0,
+                    0,
+                    0,
+                    transition_alpha,
+                    True,
+                )
+                transition_text = "[폭풍을 피하는 중]"
+                transition_width = sum(
+                    28 if "가" <= character <= "힣" else 14
+                    for character in transition_text
+                )
+                timer_font.draw(
+                    CANVAS_WIDTH / 2 - transition_width / 2,
+                    CANVAS_HEIGHT / 2,
+                    transition_text,
+                    (255, 255, 255),
+                )
             if game_over:
                 draw_rectangle(
                     0,
                     0,
                     CANVAS_WIDTH,
                     CANVAS_HEIGHT,
-                    8,
-                    12,
-                    28,
-                    255,
+                    10,
+                    10,
+                    10,
+                    180,
                     True,
                 )
+                game_over_lines = (
+                    "[게임 오버]",
+                    f"[당신의 기록 : {day_number}일차]",
+                    "[R키 누르면 재시작]",
+                )
+                line_y = CANVAS_HEIGHT / 2 + 55
+                for line in game_over_lines:
+                    line_width = sum(
+                        28 if "가" <= character <= "힣" else 14
+                        for character in line
+                    )
+                    timer_font.draw(
+                        CANVAS_WIDTH / 2 - line_width / 2,
+                        line_y,
+                        line,
+                        (255, 255, 255),
+                    )
+                    line_y -= 42
             update_canvas()
 
             delay(1 / 60)
