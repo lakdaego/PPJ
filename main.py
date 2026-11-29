@@ -433,33 +433,21 @@ def main():
             flip = "h" if facing < 0 else ""
 
             clear_canvas()
-            for room_index in range(camera_room - 1, camera_room + 2):
-                if room_index < 0:
-                    continue
-                background_image.draw(
-                    CANVAS_WIDTH / 2,
-                    CANVAS_HEIGHT / 2 + room_index * CANVAS_HEIGHT - camera_y,
-                    CANVAS_WIDTH,
-                    CANVAS_HEIGHT,
+            background_image.draw(
+                CANVAS_WIDTH / 2,
+                CANVAS_HEIGHT / 2,
+                CANVAS_WIDTH,
+                CANVAS_HEIGHT,
+            )
+            for floor_center_x in range(
+                0, CANVAS_WIDTH + FLOOR_TILE_WIDTH, FLOOR_TILE_WIDTH
+            ):
+                floor_image.draw(
+                    floor_center_x,
+                    FLOOR_TILE_HEIGHT / 2 + FLOOR_TILE_OFFSET_Y,
+                    FLOOR_TILE_WIDTH,
+                    FLOOR_TILE_HEIGHT,
                 )
-            for room_index in range(camera_room - 1, camera_room + 2):
-                if room_index < 0:
-                    continue
-                room_floor_y = (
-                    FLOOR_TILE_HEIGHT / 2
-                    + FLOOR_TILE_OFFSET_Y
-                    + room_index * CANVAS_HEIGHT
-                    - camera_y
-                )
-                for floor_center_x in range(
-                    0, CANVAS_WIDTH + FLOOR_TILE_WIDTH, FLOOR_TILE_WIDTH
-                ):
-                    floor_image.draw(
-                        floor_center_x,
-                        room_floor_y,
-                        FLOOR_TILE_WIDTH,
-                        FLOOR_TILE_HEIGHT,
-                    )
             if camera_room == 0:
                 shelter_image.draw(
                     SHELTER_X,
