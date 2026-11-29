@@ -506,11 +506,11 @@ def main():
                 DAY_DURATION - day_elapsed,
             )
             if is_night:
-                darkness_alpha = 190
+                darkness_alpha = 255
             elif remaining_day_seconds <= 60.0:
                 elapsed_warning_seconds = 60.0 - remaining_day_seconds
                 darkness_alpha = round(
-                    min(190, elapsed_warning_seconds / 60.0 * 190)
+                    min(255, elapsed_warning_seconds / 60.0 * 255)
                 )
             else:
                 darkness_alpha = 0
