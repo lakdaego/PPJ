@@ -550,23 +550,75 @@ def main():
                 darkness_alpha = 190
             elif remaining_day_seconds <= 60.0:
                 elapsed_warning_seconds = 60.0 - remaining_day_seconds
-                warning_stage = min(6, int(elapsed_warning_seconds // 10.0))
-                darkness_alpha = warning_stage * 30
+                darkness_alpha = round(
+                    min(190, elapsed_warning_seconds / 60.0 * 190)
+                )
             else:
                 darkness_alpha = 0
 
             if darkness_alpha > 0:
-                draw_rectangle(
-                    0,
-                    0,
-                    CANVAS_WIDTH,
-                    CANVAS_HEIGHT,
-                    8,
-                    12,
-                    28,
-                    darkness_alpha,
-                    True,
-                )
+                light_centers = [
+                    (
+                        frame_x,
+                        frame_y - camera_y,
+                        90,
+                    )
+                ]
+                if camera_room == 0:
+                    light_centers.append(
+                        (
+                            SHELTER_X,
+                            FIELD_OBJECT_GROUND_Y + SHELTER_HEIGHT / 2,
+                            90,
+                        )
+                    )
+                    if not battery_collected:
+                        light_centers.append(
+                            (
+                                BATTERY_X,
+                                battery_center_y,
+                                78,
+                            )
+                        )
+
+                tile_size = 32
+                for tile_y in range(0, CANVAS_HEIGHT, tile_size):
+                    for tile_x in range(0, CANVAS_WIDTH, tile_size):
+                        tile_center_x = tile_x + tile_size / 2
+                        tile_center_y = tile_y + tile_size / 2
+                        nearest_light_distance = min(
+                            (
+                                (
+                                    (tile_center_x - light_x) ** 2
+                                    + (tile_center_y - light_y) ** 2
+                                )
+                                ** 0.5
+                                - light_radius
+                            )
+                            for light_x, light_y, light_radius in light_centers
+                        )
+                        if nearest_light_distance < 0:
+                            tile_alpha = 0
+                        elif nearest_light_distance < 110:
+                            tile_alpha = round(
+                                darkness_alpha
+                                * nearest_light_distance
+                                / 110
+                            )
+                        else:
+                            tile_alpha = darkness_alpha
+                        if tile_alpha > 0:
+                            draw_rectangle(
+                                tile_x,
+                                tile_y,
+                                tile_x + tile_size,
+                                tile_y + tile_size,
+                                8,
+                                12,
+                                28,
+                                tile_alpha,
+                                True,
+                            )
 
                 if camera_room == 0:
                     draw_light_halo(
