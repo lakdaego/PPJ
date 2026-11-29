@@ -507,6 +507,74 @@ def main():
                     BATTERY_SIZE,
                     BATTERY_SIZE,
                 )
+
+            remaining_day_seconds = max(
+                0.0,
+                DAY_DURATION - day_elapsed,
+            )
+            if is_night:
+                darkness_alpha = 190
+            elif remaining_day_seconds <= 60.0:
+                darkness_alpha = round(
+                    (1.0 - remaining_day_seconds / 60.0) * 190
+                )
+            else:
+                darkness_alpha = 0
+
+            if darkness_alpha > 0:
+                draw_rectangle(
+                    0,
+                    0,
+                    CANVAS_WIDTH,
+                    CANVAS_HEIGHT,
+                    8,
+                    12,
+                    28,
+                    darkness_alpha,
+                    True,
+                )
+
+                if camera_room == 0:
+                    shelter_halo_width = SHELTER_WIDTH + 100
+                    shelter_halo_height = SHELTER_HEIGHT + 100
+                    draw_rectangle(
+                        SHELTER_X - shelter_halo_width / 2,
+                        FIELD_OBJECT_GROUND_Y + SHELTER_HEIGHT / 2 - shelter_halo_height / 2,
+                        SHELTER_X + shelter_halo_width / 2,
+                        FIELD_OBJECT_GROUND_Y + SHELTER_HEIGHT / 2 + shelter_halo_height / 2,
+                        130,
+                        105,
+                        45,
+                        55,
+                        True,
+                    )
+                    shelter_image.draw(
+                        SHELTER_X,
+                        FIELD_OBJECT_GROUND_Y + SHELTER_HEIGHT / 2,
+                        SHELTER_WIDTH,
+                        SHELTER_HEIGHT,
+                    )
+
+                if not battery_collected and camera_room == 0:
+                    battery_halo_width = BATTERY_SIZE + 90
+                    battery_halo_height = BATTERY_SIZE + 90
+                    draw_rectangle(
+                        BATTERY_X - battery_halo_width / 2,
+                        battery_center_y - battery_halo_height / 2,
+                        BATTERY_X + battery_halo_width / 2,
+                        battery_center_y + battery_halo_height / 2,
+                        130,
+                        105,
+                        45,
+                        55,
+                        True,
+                    )
+                    battery_image.draw(
+                        BATTERY_X,
+                        battery_center_y,
+                        BATTERY_SIZE,
+                        BATTERY_SIZE,
+                    )
             fuel_ratio = jetpack_fuel / JETPACK_FUEL_MAX
             fuel_fill_width = (HUD_WIDTH - 4) * fuel_ratio
             draw_rectangle(
@@ -573,6 +641,19 @@ def main():
                 timer_text,
                 (255, 255, 255),
             )
+            if darkness_alpha > 0:
+                character_halo_size = 150
+                draw_rectangle(
+                    frame_x - character_halo_size / 2,
+                    frame_y - camera_y - character_halo_size / 2,
+                    frame_x + character_halo_size / 2,
+                    frame_y - camera_y + character_halo_size / 2,
+                    130,
+                    105,
+                    45,
+                    55,
+                    True,
+                )
             frame_image.clip_composite_draw(
                 frame_left,
                 frame_bottom,
