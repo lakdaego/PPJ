@@ -14,7 +14,6 @@ from pico2d import (
     clear_canvas,
     close_canvas,
     delay,
-    draw_circle,
     draw_rectangle,
     get_events,
     load_image,
@@ -95,39 +94,6 @@ JETPACK_FUEL_MAX = 100.0
 JETPACK_FUEL_DRAIN_PER_SECOND = 46.8
 DAY_DURATION = 180.0
 IDLE_REFERENCE_ANCHOR_Y = sum(IDLE_FRAME_ANCHOR_YS) / len(IDLE_FRAME_ANCHOR_YS)
-
-
-def draw_light_halo(center_x, center_y, radius):
-    draw_circle(
-        center_x,
-        center_y,
-        round(radius),
-        255,
-        238,
-        184,
-        12,
-        True,
-    )
-    draw_circle(
-        center_x,
-        center_y,
-        round(radius * 0.72),
-        255,
-        242,
-        196,
-        24,
-        True,
-    )
-    draw_circle(
-        center_x,
-        center_y,
-        round(radius * 0.48),
-        255,
-        247,
-        210,
-        34,
-        True,
-    )
 
 
 def main():
@@ -527,20 +493,6 @@ def main():
                         FLOOR_TILE_WIDTH,
                         FLOOR_TILE_HEIGHT,
                     )
-            if camera_room == 0:
-                shelter_image.draw(
-                    SHELTER_X,
-                    FIELD_OBJECT_GROUND_Y + SHELTER_HEIGHT / 2,
-                    SHELTER_WIDTH,
-                    SHELTER_HEIGHT,
-                )
-            if not battery_collected and camera_room == 0:
-                battery_image.draw(
-                    BATTERY_X,
-                    battery_center_y - camera_y,
-                    BATTERY_SIZE,
-                    BATTERY_SIZE,
-                )
 
             remaining_day_seconds = max(
                 0.0,
@@ -557,94 +509,32 @@ def main():
                 darkness_alpha = 0
 
             if darkness_alpha > 0:
-                light_centers = [
-                    (
-                        frame_x,
-                        frame_y - camera_y,
-                        90,
-                    )
-                ]
-                if camera_room == 0:
-                    light_centers.append(
-                        (
-                            SHELTER_X,
-                            FIELD_OBJECT_GROUND_Y + SHELTER_HEIGHT / 2,
-                            90,
-                        )
-                    )
-                    if not battery_collected:
-                        light_centers.append(
-                            (
-                                BATTERY_X,
-                                battery_center_y,
-                                78,
-                            )
-                        )
+                draw_rectangle(
+                    0,
+                    0,
+                    CANVAS_WIDTH,
+                    CANVAS_HEIGHT,
+                    8,
+                    12,
+                    28,
+                    darkness_alpha,
+                    True,
+                )
 
-                tile_size = 32
-                for tile_y in range(0, CANVAS_HEIGHT, tile_size):
-                    for tile_x in range(0, CANVAS_WIDTH, tile_size):
-                        tile_center_x = tile_x + tile_size / 2
-                        tile_center_y = tile_y + tile_size / 2
-                        nearest_light_distance = min(
-                            (
-                                (
-                                    (tile_center_x - light_x) ** 2
-                                    + (tile_center_y - light_y) ** 2
-                                )
-                                ** 0.5
-                                - light_radius
-                            )
-                            for light_x, light_y, light_radius in light_centers
-                        )
-                        if nearest_light_distance < 0:
-                            tile_alpha = 0
-                        elif nearest_light_distance < 110:
-                            tile_alpha = round(
-                                darkness_alpha
-                                * nearest_light_distance
-                                / 110
-                            )
-                        else:
-                            tile_alpha = darkness_alpha
-                        if tile_alpha > 0:
-                            draw_rectangle(
-                                tile_x,
-                                tile_y,
-                                tile_x + tile_size,
-                                tile_y + tile_size,
-                                8,
-                                12,
-                                28,
-                                tile_alpha,
-                                True,
-                            )
-
-                if camera_room == 0:
-                    draw_light_halo(
-                        SHELTER_X,
-                        FIELD_OBJECT_GROUND_Y + SHELTER_HEIGHT / 2,
-                        90,
-                    )
-                    shelter_image.draw(
-                        SHELTER_X,
-                        FIELD_OBJECT_GROUND_Y + SHELTER_HEIGHT / 2,
-                        SHELTER_WIDTH,
-                        SHELTER_HEIGHT,
-                    )
-
-                if not battery_collected and camera_room == 0:
-                    draw_light_halo(
-                        BATTERY_X,
-                        battery_center_y,
-                        78,
-                    )
-                    battery_image.draw(
-                        BATTERY_X,
-                        battery_center_y,
-                        BATTERY_SIZE,
-                        BATTERY_SIZE,
-                    )
+            if camera_room == 0:
+                shelter_image.draw(
+                    SHELTER_X,
+                    FIELD_OBJECT_GROUND_Y + SHELTER_HEIGHT / 2,
+                    SHELTER_WIDTH,
+                    SHELTER_HEIGHT,
+                )
+            if not battery_collected and camera_room == 0:
+                battery_image.draw(
+                    BATTERY_X,
+                    battery_center_y - camera_y,
+                    BATTERY_SIZE,
+                    BATTERY_SIZE,
+                )
             fuel_ratio = jetpack_fuel / JETPACK_FUEL_MAX
             fuel_fill_width = (HUD_WIDTH - 4) * fuel_ratio
             draw_rectangle(
@@ -711,12 +601,6 @@ def main():
                 timer_text,
                 (255, 255, 255),
             )
-            if darkness_alpha > 0:
-                draw_light_halo(
-                    frame_x,
-                    frame_y - camera_y,
-                    90,
-                )
             frame_image.clip_composite_draw(
                 frame_left,
                 frame_bottom,
