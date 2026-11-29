@@ -644,7 +644,11 @@ def main():
                 / FRAME_SIZE
                 + player_height
             )
-            camera_room = max(0, int(player_height // CANVAS_HEIGHT))
+            screen_character_top = frame_y + PLAYER_SIZE / 2
+            camera_room = max(
+                0,
+                int(screen_character_top // CANVAS_HEIGHT),
+            )
             camera_y = camera_room * CANVAS_HEIGHT
             for battery_index, (battery_room, battery_x, room_height) in enumerate(MAP_BATTERY_LAYOUT):
                 battery_screen_y = (
