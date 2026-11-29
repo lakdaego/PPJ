@@ -105,6 +105,7 @@ JETPACK_FUEL_MAX = 100.0
 JETPACK_FUEL_DRAIN_PER_SECOND = 46.8
 DAY_DURATION = 180.0
 NIGHT_DURATION = 30.0
+TOTAL_FLOORS = 30
 PLATFORM_WIDTH = 110
 PLATFORM_HEIGHT = 14
 PLATFORM_RENDER_OFFSET_Y = 0
@@ -181,12 +182,27 @@ def generate_random_map():
     platforms = []
     shelters = []
     batteries = []
-    shelter_rooms = (2, 4)
+    shelter_rooms = tuple(range(5, TOTAL_FLOORS, 5))
 
-    for room in range(6):
-        height_bands = [35, 95, 155, 220, 290, 360, 430, 500, 570, 625]
+    for room in range(TOTAL_FLOORS):
+        height_bands = [
+            10,
+            35,
+            95,
+            155,
+            220,
+            290,
+            360,
+            430,
+            500,
+            570,
+            625,
+            680,
+        ]
         shuffle(height_bands)
-        selected_bands = sorted(height_bands[:randrange(8, 11)])
+        selected_bands = sorted(height_bands[:randrange(11, 14)])
+        if room == 0:
+            selected_bands = sorted(set(selected_bands + [35, 95, 155, 220]))
         shuffled_x = [130, 330, 530, 760, 990, 1160]
         shuffle(shuffled_x)
         previous_x = shuffled_x[0]
@@ -195,7 +211,7 @@ def generate_random_map():
             room_height += randint(-18, 18)
             room_height = min(650, max(25, room_height))
 
-            if randint(0, 2) == 0:
+            if randint(0, 3) == 0:
                 platform_x = randrange(90, 1191)
             else:
                 platform_x = (
@@ -204,7 +220,14 @@ def generate_random_map():
                 )
             platform_x = max(70, min(1210, platform_x))
 
-            platform_width = randrange(55, 115, 5)
+            if room == 0:
+                platform_width = randrange(105, 155, 5)
+            elif band_index % 4 == 1:
+                platform_width = randrange(55, 85, 5)
+            elif band_index % 5 == 0:
+                platform_width = randrange(95, 145, 5)
+            else:
+                platform_width = randrange(65, 115, 5)
             platforms.append(
                 (room, platform_x, room_height, platform_width)
             )
@@ -228,7 +251,7 @@ def generate_random_map():
             and platform[2] >= 110
         ]
         shuffle(battery_candidates)
-        battery_count = 1 if room in (0, 1, 3, 5) else 0
+        battery_count = 1 if room in (0, 4, 8, 12, 16, 20, 24) else 0
         for battery_platform in battery_candidates[:battery_count]:
             batteries.append(
                 (
