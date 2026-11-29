@@ -17,6 +17,7 @@ from pico2d import (
     draw_rectangle,
     get_events,
     load_image,
+    load_font,
     open_canvas,
     update_canvas,
 )
@@ -98,6 +99,10 @@ IDLE_REFERENCE_ANCHOR_Y = sum(IDLE_FRAME_ANCHOR_YS) / len(IDLE_FRAME_ANCHOR_YS)
 def main():
     open_canvas(CANVAS_WIDTH, CANVAS_HEIGHT)
     try:
+        timer_font = load_font(
+            str(Path("C:/Windows/Fonts/malgun.ttf")),
+            28,
+        )
         background_image = load_image(
             str(Path(__file__).parent / "images" / "background" / "back.png")
         )
@@ -545,6 +550,37 @@ def main():
                     HP_ICON_SIZE,
                     HP_ICON_SIZE,
                 )
+            if is_night:
+                timer_text = f"{day_number}일차  밤"
+            else:
+                remaining_seconds = max(
+                    0,
+                    int(DAY_DURATION - day_elapsed + 0.999),
+                )
+                remaining_minutes = remaining_seconds // 60
+                remaining_remainder = remaining_seconds % 60
+                timer_text = (
+                    f"{day_number}일차  낮 "
+                    f"{remaining_minutes:02d}:{remaining_remainder:02d}"
+                )
+            timer_width = 230
+            draw_rectangle(
+                CANVAS_WIDTH / 2 - timer_width / 2,
+                CANVAS_HEIGHT - 58,
+                CANVAS_WIDTH / 2 + timer_width / 2,
+                CANVAS_HEIGHT - 18,
+                20,
+                20,
+                30,
+                210,
+                True,
+            )
+            timer_font.draw(
+                CANVAS_WIDTH / 2 - timer_width / 2 + 18,
+                CANVAS_HEIGHT - 49,
+                timer_text,
+                (255, 255, 255),
+            )
             frame_image.clip_composite_draw(
                 frame_left,
                 frame_bottom,
