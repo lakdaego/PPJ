@@ -107,7 +107,8 @@ DAY_DURATION = 180.0
 NIGHT_DURATION = 30.0
 PLATFORM_WIDTH = 110
 PLATFORM_HEIGHT = 14
-PLATFORM_RENDER_OFFSET_Y = -10
+PLATFORM_RENDER_OFFSET_Y = 0
+PLATFORM_CONTACT_OFFSET_Y = 26
 PLATFORM_LAYOUT = (
     (0, 170, 60, 150),
     (0, 390, 130, 90),
@@ -184,6 +185,7 @@ def get_support_height(player_x, player_height):
                     room * CANVAS_HEIGHT
                     + room_height
                     + PLATFORM_RENDER_OFFSET_Y
+                    + PLATFORM_CONTACT_OFFSET_Y
                 )
             )
     reachable_supports = [
@@ -485,6 +487,7 @@ def main():
                             room * CANVAS_HEIGHT
                             + room_height
                             + PLATFORM_RENDER_OFFSET_Y
+                            + PLATFORM_CONTACT_OFFSET_Y
                         )
                         if (
                             abs(player_x - platform_x)
@@ -745,7 +748,7 @@ def main():
                     platform_x + screen_shake_x,
                     platform_y + screen_shake_y,
                     platform_width,
-                    18,
+                    12,
                 )
 
             if is_night:
