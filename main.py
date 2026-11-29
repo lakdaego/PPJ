@@ -109,7 +109,7 @@ PLATFORM_WIDTH = 110
 PLATFORM_HEIGHT = 14
 PLATFORM_RENDER_OFFSET_Y = 0
 PLATFORM_CONTACT_OFFSET_Y = 26
-PLATFORM_EDGE_PADDING = 36
+PLATFORM_EDGE_PADDING = 10
 PLATFORM_LAYOUT = (
     (0, 170, 60, 150),
     (0, 390, 130, 90),
@@ -186,27 +186,31 @@ def generate_random_map():
     for room in range(6):
         previous_x = randint(170, 830)
         previous_height = 0
-        route_heights = []
+        horizontal_bias = randint(-1, 1)
 
         for step in range(10):
-            vertical_gap = 55
-            if step in (3, 7) and randint(0, 2) == 0:
-                vertical_gap = 110
+            vertical_gap = randint(45, 65)
+            if step in (3, 7) and randint(0, 5) == 0:
+                vertical_gap = randint(85, 105)
             room_height = previous_height + vertical_gap
             if room_height > 620:
                 break
 
-            horizontal_direction = randint(-1, 1)
-            if horizontal_direction == 0:
-                horizontal_direction = 1 if randint(0, 1) else -1
-            platform_x = previous_x + horizontal_direction * randint(140, 220)
-            platform_x = max(130, min(1150, platform_x))
+            if randint(0, 3) == 0:
+                horizontal_bias = -horizontal_bias
+            horizontal_distance = randint(55, 150)
+            platform_x = previous_x + horizontal_bias * horizontal_distance
+            platform_x = max(100, min(1180, platform_x))
 
-            platform_width = randrange(105, 181, 5)
+            if platform_x <= 150:
+                horizontal_bias = 1
+            elif platform_x >= 1130:
+                horizontal_bias = -1
+
+            platform_width = randrange(65, 125, 5)
             platforms.append(
                 (room, platform_x, room_height, platform_width)
             )
-            route_heights.append(room_height)
             previous_x = platform_x
             previous_height = room_height
 
