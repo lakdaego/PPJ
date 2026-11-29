@@ -91,6 +91,7 @@ HP_ICON_SPACING = 2.4
 HP_Y = HUD_MARGIN + HUD_HEIGHT + HP_ICON_SIZE / 2
 JETPACK_FUEL_MAX = 100.0
 JETPACK_FUEL_DRAIN_PER_SECOND = 46.8
+DAY_DURATION = 180.0
 IDLE_REFERENCE_ANCHOR_Y = sum(IDLE_FRAME_ANCHOR_YS) / len(IDLE_FRAME_ANCHOR_YS)
 
 
@@ -153,6 +154,11 @@ def main():
         hp = 3
         battery_collected = False
         camera_room = 0
+        day_elapsed = 0.0
+        day_number = 1
+        is_night = False
+        game_over = False
+        shelter_rest_used = False
         fuel_was_full_or_above_zero = True
         previous_time = perf_counter()
         idle_animation_start = previous_time
@@ -170,11 +176,11 @@ def main():
                 elif event.type == SDL_KEYDOWN:
                     if event.key == SDLK_ESCAPE:
                         game_running = False
-                    elif event.key == SDLK_LEFT:
+                    elif event.key == SDLK_LEFT and not is_night and not game_over:
                         left_pressed = True
-                    elif event.key == SDLK_RIGHT:
+                    elif event.key == SDLK_RIGHT and not is_night and not game_over:
                         right_pressed = True
-                    elif event.key == SDLK_SPACE and not space_pressed:
+                    elif event.key == SDLK_SPACE and not space_pressed and not is_night and not game_over:
                         space_pressed = True
                         if not is_airborne and current_time >= landing_until:
                             is_airborne = True
@@ -183,7 +189,7 @@ def main():
                             vertical_velocity = JUMP_INITIAL_VELOCITY
                             landing_until = 0.0
                             was_falling = False
-                    elif event.key == SDLK_x and not jetpack_pressed:
+                    elif event.key == SDLK_x and not jetpack_pressed and not is_night and not game_over:
                         jetpack_pressed = True
                         if jetpack_fuel > 0:
                             boost_animation_start = current_time
@@ -193,7 +199,7 @@ def main():
                                 player_height = 0.0
                                 vertical_velocity = 0.0
                                 landing_until = 0.0
-                    elif event.key == SDLK_z and not attack_pressed:
+                    elif event.key == SDLK_z and not attack_pressed and not is_night and not game_over:
                         attack_pressed = True
                         if not is_attacking:
                             is_attacking = True
@@ -215,6 +221,33 @@ def main():
             if not game_running:
                 break
 
+            if not game_over:
+                if not is_night:
+                    day_elapsed += delta_time
+                    if day_elapsed >= DAY_DURATION:
+                        day_elapsed = DAY_DURATION
+                        is_night = True
+
+                shelter_center_x = SHELTER_X
+                shelter_center_y = FIELD_OBJECT_GROUND_Y + SHELTER_HEIGHT / 2
+                player_touching_shelter = (
+                    camera_room == 0
+                    and abs(player_x - shelter_center_x)
+                    < (PLAYER_SIZE + SHELTER_WIDTH) / 2
+                    and player_height <= SHELTER_HEIGHT
+                )
+
+                if player_touching_shelter and not shelter_rest_used:
+                    shelter_rest_used = True
+                    day_elapsed = 0.0
+                    day_number += 1
+                    is_night = False
+                elif not player_touching_shelter:
+                    shelter_rest_used = False
+
+                if is_night and not player_touching_shelter:
+                    game_over = True
+
             if jetpack_pressed and jetpack_fuel > 0:
                 jetpack_fuel = max(
                     0.0,
@@ -226,10 +259,16 @@ def main():
                     if hp > 0:
                         jetpack_fuel = JETPACK_FUEL_MAX
                         fuel_was_full_or_above_zero = True
-            jetpack_active = jetpack_pressed and jetpack_fuel > 0 and hp > 0
+            jetpack_active = (
+                jetpack_pressed
+                and jetpack_fuel > 0
+                and hp > 0
+                and not is_night
+                and not game_over
+            )
 
             direction = int(right_pressed) - int(left_pressed)
-            if direction:
+            if direction and not is_night and not game_over:
                 facing = direction
                 player_x = max(
                     PLAYER_MARGIN,
@@ -250,7 +289,7 @@ def main():
                 landing_until = 0.0
                 boost_animation_start = current_time
 
-            if is_airborne:
+            if is_airborne and not is_night and not game_over:
                 previous_velocity = vertical_velocity
                 if jetpack_active:
                     vertical_velocity = min(
@@ -518,6 +557,18 @@ def main():
                 draw_width,
                 draw_height,
             )
+            if game_over:
+                draw_rectangle(
+                    0,
+                    0,
+                    CANVAS_WIDTH,
+                    CANVAS_HEIGHT,
+                    120,
+                    0,
+                    0,
+                    180,
+                    True,
+                )
             update_canvas()
 
             delay(1 / 60)
