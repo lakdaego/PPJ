@@ -473,6 +473,7 @@ def main():
                     night_elapsed += delta_time
 
                 player_touching_shelter = False
+                resting_shelter = None
                 for shelter_room, shelter_x, shelter_height in shelter_layout:
                     if (
                         camera_room == shelter_room
@@ -489,6 +490,11 @@ def main():
                         ) <= 18
                     ):
                         player_touching_shelter = True
+                        resting_shelter = (
+                            shelter_room,
+                            shelter_x,
+                            shelter_height,
+                        )
                         break
 
                 if (
@@ -502,8 +508,19 @@ def main():
                     day_number += 1
                     is_night = False
                     night_elapsed = 0.0
-                    platform_layout, shelter_layout, map_battery_layout = generate_random_map()
-                    player_x = CANVAS_WIDTH // 2
+                    if resting_shelter:
+                        player_x = resting_shelter[1]
+                        player_height = (
+                            resting_shelter[0] * CANVAS_HEIGHT
+                            + resting_shelter[2]
+                            + PLATFORM_RENDER_OFFSET_Y
+                            + PLATFORM_CONTACT_OFFSET_Y
+                        )
+                    else:
+                        player_x = CANVAS_WIDTH // 2
+                        player_height = 0.0
+                    vertical_velocity = 0.0
+                    is_airborne = False
                 elif (
                     player_touching_shelter
                     and not shelter_rest_used
