@@ -1,6 +1,8 @@
 from pathlib import Path
 from time import perf_counter
 
+import pico2d
+
 from pico2d import (
     SDL_KEYDOWN,
     SDL_KEYUP,
@@ -98,6 +100,11 @@ IDLE_REFERENCE_ANCHOR_Y = sum(IDLE_FRAME_ANCHOR_YS) / len(IDLE_FRAME_ANCHOR_YS)
 
 def main():
     open_canvas(CANVAS_WIDTH, CANVAS_HEIGHT)
+    pico2d_globals = pico2d.draw_rectangle.__globals__
+    pico2d_globals["SDL_SetRenderDrawBlendMode"](
+        pico2d_globals["renderer"],
+        pico2d_globals["SDL_BLENDMODE_BLEND"],
+    )
     try:
         timer_font = load_font(
             str(Path("C:/Windows/Fonts/malgun.ttf")),
