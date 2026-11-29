@@ -103,9 +103,9 @@ def draw_light_halo(center_x, center_y, radius):
         center_y,
         round(radius),
         255,
-        205,
-        115,
-        22,
+        238,
+        184,
+        12,
         True,
     )
     draw_circle(
@@ -113,9 +113,9 @@ def draw_light_halo(center_x, center_y, radius):
         center_y,
         round(radius * 0.72),
         255,
-        215,
-        125,
-        38,
+        242,
+        196,
+        24,
         True,
     )
     draw_circle(
@@ -123,9 +123,9 @@ def draw_light_halo(center_x, center_y, radius):
         center_y,
         round(radius * 0.48),
         255,
-        225,
-        145,
-        55,
+        247,
+        210,
+        34,
         True,
     )
 
@@ -193,7 +193,7 @@ def main():
         hp = 3
         battery_collected = False
         camera_room = 0
-        day_elapsed = 0.0
+        day_elapsed = DAY_DURATION - 70.0
         day_number = 1
         is_night = False
         game_over = False
@@ -550,8 +550,8 @@ def main():
                 darkness_alpha = 190
             elif remaining_day_seconds <= 60.0:
                 elapsed_warning_seconds = 60.0 - remaining_day_seconds
-                warning_stage = int(elapsed_warning_seconds // 10.0)
-                darkness_alpha = warning_stage * 32
+                warning_stage = min(6, int(elapsed_warning_seconds // 10.0))
+                darkness_alpha = warning_stage * 30
             else:
                 darkness_alpha = 0
 
