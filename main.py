@@ -82,6 +82,11 @@ FIELD_OBJECT_GROUND_Y = FLOOR_GROUND_Y - 20
 SHELTER_X = 260
 SHELTER_WIDTH = 65
 SHELTER_HEIGHT = 82
+SHELTER_LAYOUT = (
+    (0, 260),
+    (3, 220),
+    (5, 900),
+)
 BATTERY_X = 980
 BATTERY_SIZE = 52
 HUD_MARGIN = 24
@@ -97,6 +102,35 @@ JETPACK_FUEL_MAX = 100.0
 JETPACK_FUEL_DRAIN_PER_SECOND = 46.8
 DAY_DURATION = 180.0
 NIGHT_DURATION = 30.0
+PLATFORM_WIDTH = 180
+PLATFORM_HEIGHT = 18
+PLATFORM_LAYOUT = (
+    (0, 160, 170),
+    (0, 660, 380),
+    (1, 180, 180),
+    (1, 720, 390),
+    (1, 420, 610),
+    (2, 920, 160),
+    (2, 470, 360),
+    (2, 150, 570),
+    (3, 240, 190),
+    (3, 760, 400),
+    (3, 430, 610),
+    (4, 980, 170),
+    (4, 520, 380),
+    (4, 170, 590),
+    (5, 240, 190),
+    (5, 690, 410),
+    (5, 980, 620),
+)
+MAP_BATTERY_LAYOUT = (
+    (0, 980, 0),
+    (1, 420, 610),
+    (2, 150, 570),
+    (3, 430, 610),
+    (4, 170, 590),
+    (5, 980, 620),
+)
 IDLE_REFERENCE_ANCHOR_Y = sum(IDLE_FRAME_ANCHOR_YS) / len(IDLE_FRAME_ANCHOR_YS)
 
 
@@ -111,6 +145,10 @@ def main():
         timer_font = load_font(
             str(Path("C:/Windows/Fonts/malgun.ttf")),
             28,
+        )
+        warning_font = load_font(
+            str(Path("C:/Windows/Fonts/malgun.ttf")),
+            14,
         )
         background_image = load_image(
             str(Path(__file__).parent / "images" / "background" / "back.png")
@@ -166,7 +204,7 @@ def main():
         jetpack_fuel = JETPACK_FUEL_MAX
         jetpack_active = False
         hp = 3
-        battery_collected = False
+        collected_batteries = set()
         camera_room = 0
         day_elapsed = DAY_DURATION - 70.0
         day_number = 1
@@ -251,14 +289,17 @@ def main():
                 else:
                     night_elapsed += delta_time
 
-                shelter_center_x = SHELTER_X
-                shelter_center_y = FIELD_OBJECT_GROUND_Y + SHELTER_HEIGHT / 2
-                player_touching_shelter = (
-                    camera_room == 0
-                    and abs(player_x - shelter_center_x)
-                    < (PLAYER_SIZE + SHELTER_WIDTH) / 2
-                    and player_height <= SHELTER_HEIGHT
-                )
+                player_touching_shelter = False
+                for shelter_room, shelter_x in SHELTER_LAYOUT:
+                    if (
+                        camera_room == shelter_room
+                        and abs(player_x - shelter_x)
+                        < (PLAYER_SIZE + SHELTER_WIDTH) / 2
+                        and abs(player_height - shelter_room * CANVAS_HEIGHT)
+                        <= SHELTER_HEIGHT
+                    ):
+                        player_touching_shelter = True
+                        break
 
                 if (
                     player_touching_shelter
@@ -357,7 +398,36 @@ def main():
                 player_height += (
                     (previous_velocity + vertical_velocity) * 0.5 * delta_time
                 )
-                if player_height <= 0 and vertical_velocity < 0:
+                landed_platform_height = None
+                if vertical_velocity < 0:
+                    previous_height = player_height - (
+                        (previous_velocity + vertical_velocity)
+                        * 0.5
+                        * delta_time
+                    )
+                    for room, platform_x, room_height in PLATFORM_LAYOUT:
+                        platform_height = room * CANVAS_HEIGHT + room_height
+                        if (
+                            abs(player_x - platform_x)
+                            <= (PLAYER_SIZE + PLATFORM_WIDTH) / 2
+                            and previous_height >= platform_height
+                            and player_height <= platform_height
+                        ):
+                            if (
+                                landed_platform_height is None
+                                or platform_height > landed_platform_height
+                            ):
+                                landed_platform_height = platform_height
+
+                if landed_platform_height is not None:
+                    player_height = landed_platform_height
+                    vertical_velocity = 0.0
+                    is_airborne = False
+                    landing_until = current_time + LANDING_DURATION
+                    idle_animation_start = current_time
+                    was_moving = False
+                    was_falling = False
+                elif player_height <= 0 and vertical_velocity < 0:
                     player_height = 0.0
                     vertical_velocity = 0.0
                     is_airborne = False
@@ -511,16 +581,21 @@ def main():
             )
             camera_room = max(0, int(player_height // CANVAS_HEIGHT))
             camera_y = camera_room * CANVAS_HEIGHT
-            battery_center_y = FIELD_OBJECT_GROUND_Y + BATTERY_SIZE / 2
-            if (
-                not battery_collected
-                and camera_room == 0
-                and hp < HP_MAX
-                and abs(player_x - BATTERY_X) < (PLAYER_SIZE + BATTERY_SIZE) / 2
-                and abs(frame_y - camera_y - battery_center_y) < (PLAYER_SIZE + BATTERY_SIZE) / 2
-            ):
-                hp += 1
-                battery_collected = True
+            for battery_index, (battery_room, battery_x, room_height) in enumerate(MAP_BATTERY_LAYOUT):
+                battery_screen_y = (
+                    FIELD_OBJECT_GROUND_Y
+                    + BATTERY_SIZE / 2
+                    + room_height
+                )
+                if (
+                    battery_index not in collected_batteries
+                    and hp < HP_MAX
+                    and camera_room == battery_room
+                    and abs(player_x - battery_x) < (PLAYER_SIZE + BATTERY_SIZE) / 2
+                    and abs(frame_y - camera_y - battery_screen_y) < (PLAYER_SIZE + BATTERY_SIZE) / 2
+                ):
+                    hp += 1
+                    collected_batteries.add(battery_index)
             flip = "h" if facing < 0 else ""
 
             remaining_day_seconds = max(
@@ -572,6 +647,30 @@ def main():
                         FLOOR_TILE_HEIGHT,
                     )
 
+            for platform_room, platform_x, room_height in PLATFORM_LAYOUT:
+                if camera_room != platform_room:
+                    continue
+                platform_y = FLOOR_GROUND_Y + room_height
+                draw_rectangle(
+                    platform_x
+                    - PLATFORM_WIDTH / 2
+                    + screen_shake_x,
+                    platform_y
+                    - PLATFORM_HEIGHT / 2
+                    + screen_shake_y,
+                    platform_x
+                    + PLATFORM_WIDTH / 2
+                    + screen_shake_x,
+                    platform_y
+                    + PLATFORM_HEIGHT / 2
+                    + screen_shake_y,
+                    80,
+                    90,
+                    110,
+                    255,
+                    True,
+                )
+
             if is_night:
                 darkness_alpha = 255
             elif remaining_day_seconds <= 60.0:
@@ -595,20 +694,31 @@ def main():
                     True,
                 )
 
-            if camera_room == 0:
+            for shelter_room, shelter_x in SHELTER_LAYOUT:
+                if camera_room != shelter_room:
+                    continue
                 shelter_image.draw(
-                    SHELTER_X + screen_shake_x,
+                    shelter_x + screen_shake_x,
                     FIELD_OBJECT_GROUND_Y + SHELTER_HEIGHT / 2 + screen_shake_y,
                     SHELTER_WIDTH,
                     SHELTER_HEIGHT,
                 )
-            if not battery_collected and camera_room == 0:
-                battery_image.draw(
-                    BATTERY_X + screen_shake_x,
-                    battery_center_y - camera_y + screen_shake_y,
-                    BATTERY_SIZE,
-                    BATTERY_SIZE,
-                )
+            for battery_index, (battery_room, battery_x, room_height) in enumerate(MAP_BATTERY_LAYOUT):
+                if (
+                    camera_room == battery_room
+                    and battery_index not in collected_batteries
+                ):
+                    battery_screen_y = (
+                        FIELD_OBJECT_GROUND_Y
+                        + BATTERY_SIZE / 2
+                        + room_height
+                    )
+                    battery_image.draw(
+                        battery_x + screen_shake_x,
+                        battery_screen_y + screen_shake_y,
+                        BATTERY_SIZE,
+                        BATTERY_SIZE,
+                    )
             fuel_ratio = jetpack_fuel / JETPACK_FUEL_MAX
             fuel_fill_width = (HUD_WIDTH - 4) * fuel_ratio
             draw_rectangle(
@@ -681,10 +791,10 @@ def main():
             ):
                 warning_text = "[전지가 부족합니다. 최소 3칸 필요]"
                 warning_width = sum(
-                    28 if "가" <= character <= "힣" else 14
+                    14 if "가" <= character <= "힣" else 7
                     for character in warning_text
                 )
-                timer_font.draw(
+                warning_font.draw(
                     CANVAS_WIDTH / 2 - warning_width / 2,
                     42,
                     warning_text,
