@@ -1089,7 +1089,7 @@ def main():
             remaining_minutes = remaining_seconds // 60
             remaining_remainder = remaining_seconds % 60
             timer_text = (
-                f"{day_number}일차 폭풍까지 남은 시간"
+                f"[{day_number}일차] 폭풍까지 남은 시간 "
                 f"{remaining_minutes:02d}:{remaining_remainder:02d}"
             )
             timer_text_width = sum(
