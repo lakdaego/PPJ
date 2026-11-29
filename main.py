@@ -186,52 +186,44 @@ def generate_random_map():
     shelter_rooms = tuple(range(3, TOTAL_FLOORS, 3))
 
     for room in range(TOTAL_FLOORS):
-        height_bands = [
-            10,
-            35,
-            95,
-            155,
-            220,
-            290,
-            360,
-            430,
-            500,
-            570,
-            625,
-            680,
-        ]
-        shuffle(height_bands)
-        selected_bands = sorted(height_bands[:randrange(15, 17)])
-        if room == 0:
-            selected_bands = sorted(set(selected_bands + [35, 95, 155, 220]))
-        shuffled_x = [130, 330, 530, 760, 990, 1160]
-        shuffle(shuffled_x)
-        previous_x = shuffled_x[0]
+        previous_x = 640
+        previous_height = 0
 
-        for band_index, room_height in enumerate(selected_bands):
-            room_height += randint(-18, 18)
-            room_height = min(650, max(25, room_height))
-
-            if randint(0, 3) == 0:
-                platform_x = randrange(90, 1191)
+        for step in range(12):
+            if step == 0:
+                room_height = 55
             else:
-                platform_x = (
-                    shuffled_x[band_index % len(shuffled_x)]
-                    + randint(-110, 110)
-                )
-            platform_x = max(70, min(1210, platform_x))
+                vertical_gap = 50 if randint(0, 2) else 65
+                room_height = previous_height + vertical_gap
 
-            if room == 0:
-                platform_width = randrange(150, 220, 5)
-            elif band_index % 4 == 1:
-                platform_width = randrange(95, 125, 5)
-            elif band_index % 5 == 0:
-                platform_width = randrange(130, 180, 5)
+            if room_height > 660:
+                break
+
+            horizontal_distance = randint(70, 125)
+            direction = randint(-1, 1)
+            if direction == 0:
+                direction = 1 if randint(0, 1) else -1
+            platform_x = previous_x + direction * horizontal_distance
+
+            if platform_x < 120:
+                platform_x = 120 + randint(0, 80)
+            elif platform_x > 1160:
+                platform_x = 1160 - randint(0, 80)
+
+            if room <= 5:
+                platform_width = randrange(150, 221, 5)
+            elif room <= 12:
+                platform_width = randrange(120, 181, 5)
+            elif room <= 20:
+                platform_width = randrange(95, 151, 5)
             else:
-                platform_width = randrange(105, 155, 5)
+                platform_width = randrange(75, 121, 5)
+
             platforms.append(
                 (room, platform_x, room_height, platform_width)
             )
+            previous_x = platform_x
+            previous_height = room_height
 
         if room in shelter_rooms:
             shelter_candidates = [
@@ -252,7 +244,7 @@ def generate_random_map():
             and platform[2] >= 110
         ]
         shuffle(battery_candidates)
-        battery_count = 2 if room <= 20 else 1
+        battery_count = 1 if room in (0, 5, 10, 15, 20, 25) else 0
         for battery_platform in battery_candidates[:battery_count]:
             batteries.append(
                 (
