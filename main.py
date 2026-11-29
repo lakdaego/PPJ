@@ -186,42 +186,61 @@ def generate_random_map():
     shelter_rooms = tuple(range(3, TOTAL_FLOORS, 3))
 
     for room in range(TOTAL_FLOORS):
-        previous_x = 640
+        previous_x = randrange(180, 1101)
         previous_height = 0
+        horizontal_direction = 1 if randint(0, 1) else -1
 
         for step in range(12):
             if step == 0:
-                room_height = 55
+                room_height = randint(45, 65)
+            elif step % 5 == 0:
+                room_height = previous_height + randint(95, 125)
             else:
-                vertical_gap = 50 if randint(0, 2) else 65
-                room_height = previous_height + vertical_gap
+                room_height = previous_height + randint(45, 78)
 
             if room_height > 660:
                 break
 
-            horizontal_distance = randint(70, 125)
-            direction = randint(-1, 1)
-            if direction == 0:
-                direction = 1 if randint(0, 1) else -1
-            platform_x = previous_x + direction * horizontal_distance
-
-            if platform_x < 120:
-                platform_x = 120 + randint(0, 80)
-            elif platform_x > 1160:
-                platform_x = 1160 - randint(0, 80)
+            if step > 0:
+                if randint(0, 4) == 0:
+                    horizontal_direction *= -1
+                horizontal_distance = (
+                    randint(170, 250)
+                    if step % 5 == 0
+                    else randint(70, 155)
+                )
+                platform_x = previous_x + horizontal_direction * horizontal_distance
+                if platform_x < 90:
+                    platform_x = randrange(90, 280)
+                    horizontal_direction = 1
+                elif platform_x > 1190:
+                    platform_x = randrange(1000, 1190)
+                    horizontal_direction = -1
+            else:
+                platform_x = previous_x
 
             if room <= 5:
-                platform_width = randrange(150, 221, 5)
+                platform_width = randrange(150, 211, 5)
             elif room <= 12:
-                platform_width = randrange(120, 181, 5)
+                platform_width = randrange(115, 171, 5)
             elif room <= 20:
-                platform_width = randrange(95, 151, 5)
+                platform_width = randrange(85, 141, 5)
             else:
-                platform_width = randrange(75, 121, 5)
+                platform_width = randrange(65, 111, 5)
 
             platforms.append(
                 (room, platform_x, room_height, platform_width)
             )
+
+            if step in (2, 5, 8) and room_height < 600:
+                branch_x = randrange(90, 1191)
+                branch_height = room_height + randint(-35, 35)
+                branch_height = max(20, min(650, branch_height))
+                branch_width = randrange(70, 150, 5)
+                platforms.append(
+                    (room, branch_x, branch_height, branch_width)
+                )
+
             previous_x = platform_x
             previous_height = room_height
 
