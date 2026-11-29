@@ -66,7 +66,6 @@ JUMP_APEX_TIME = JUMP_INITIAL_VELOCITY / GRAVITY
 JETPACK_THRUST = 3200
 JETPACK_MAX_RISE_SPEED = 240
 MAX_FALL_SPEED = 700
-JETPACK_MAX_HEIGHT = CANVAS_HEIGHT / 2 - 60
 LANDING_DURATION = 0.1
 PLAYER_SIZE = 64
 PLAYER_SPEED = 207
@@ -265,10 +264,7 @@ def main():
                 player_height += (
                     (previous_velocity + vertical_velocity) * 0.5 * delta_time
                 )
-                if jetpack_active and player_height >= JETPACK_MAX_HEIGHT:
-                    player_height = JETPACK_MAX_HEIGHT
-                    vertical_velocity = 0.0
-                elif player_height <= 0 and vertical_velocity < 0:
+                if player_height <= 0 and vertical_velocity < 0:
                     player_height = 0.0
                     vertical_velocity = 0.0
                     is_airborne = False
