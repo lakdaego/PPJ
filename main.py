@@ -188,14 +188,20 @@ def generate_random_map():
     previous_route_height = 35
 
     for room in range(TOTAL_FLOORS):
-        previous_x = previous_route_x + randint(-180, 180)
+        if room == 0:
+            previous_x = 640
+        else:
+            previous_x = previous_route_x + randint(-50, 50)
         previous_x = max(100, min(1180, previous_x))
         previous_height = previous_route_height
         horizontal_direction = 1 if randint(0, 1) else -1
 
         for step in range(12):
             if step == 0:
-                room_height = randint(45, 65)
+                if room == 0:
+                    room_height = 45
+                else:
+                    room_height = randint(45, 65)
             elif step % 5 == 0:
                 room_height = previous_height + randint(95, 125)
             else:
@@ -222,7 +228,10 @@ def generate_random_map():
             else:
                 platform_x = previous_x
 
-            if room <= 5:
+            if room == 0 and step == 0:
+                platform_x = 640
+                platform_width = 220
+            elif room <= 5:
                 platform_width = randrange(150, 211, 5)
             elif room <= 12:
                 platform_width = randrange(115, 171, 5)
@@ -889,8 +898,6 @@ def main():
                     and abs(frame_y - camera_y - battery_screen_y) < (PLAYER_SIZE + BATTERY_SIZE) / 2
                 ):
                     hp += 1
-                    jetpack_fuel = JETPACK_FUEL_MAX
-                    fuel_was_full_or_above_zero = True
                     collected_batteries.add(battery_index)
             flip = "h" if facing < 0 else ""
 
@@ -1011,6 +1018,18 @@ def main():
                         BATTERY_SIZE,
                         BATTERY_SIZE,
                     )
+            frame_image.clip_composite_draw(
+                frame_left,
+                frame_bottom,
+                frame_width,
+                frame_height,
+                0,
+                flip,
+                frame_x + screen_shake_x,
+                frame_y - camera_y + screen_shake_y,
+                draw_width,
+                draw_height,
+            )
             fuel_ratio = jetpack_fuel / JETPACK_FUEL_MAX
             fuel_fill_width = (HUD_WIDTH - 4) * fuel_ratio
             draw_rectangle(
@@ -1092,18 +1111,6 @@ def main():
                     warning_text,
                     (255, 80, 80),
                 )
-            frame_image.clip_composite_draw(
-                frame_left,
-                frame_bottom,
-                frame_width,
-                frame_height,
-                0,
-                flip,
-                frame_x + screen_shake_x,
-                frame_y - camera_y + screen_shake_y,
-                draw_width,
-                draw_height,
-            )
             if game_over:
                 draw_rectangle(
                     0,
