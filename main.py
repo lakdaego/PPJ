@@ -1,5 +1,5 @@
 from pathlib import Path
-from random import randint
+from random import randint, randrange, shuffle
 from time import perf_counter
 
 import pico2d
@@ -177,9 +177,49 @@ MAP_BATTERY_LAYOUT = (
 IDLE_REFERENCE_ANCHOR_Y = sum(IDLE_FRAME_ANCHOR_YS) / len(IDLE_FRAME_ANCHOR_YS)
 
 
-def get_support_height(player_x, player_height):
+def generate_random_map():
+    platforms = []
+    shelters = []
+    batteries = []
+    shelter_rooms = (0, 2, 4)
+
+    for room in range(6):
+        available_x = [170, 390, 610, 830]
+        for height_step in range(9):
+            shuffle(available_x)
+            platform_x = available_x[height_step % len(available_x)]
+            platform_width = randrange(95, 191, 5)
+            room_height = 60 + height_step * 70
+            platforms.append(
+                (room, platform_x, room_height, platform_width)
+            )
+
+        if room in shelter_rooms:
+            shelter_height = 60 + randrange(0, 9) * 70
+            shelter_x = randrange(120, 1161, 10)
+            shelters.append((room, shelter_x, shelter_height))
+
+        for battery_room_height in (
+            130,
+            270,
+            410,
+            550,
+        ):
+            if room == randrange(6):
+                battery_x = randrange(120, 1161, 10)
+                batteries.append(
+                    (room, battery_x, battery_room_height)
+                )
+
+    if not batteries:
+        batteries.append((0, 390, 130))
+
+    return platforms, shelters, batteries
+
+
+def get_support_height(player_x, player_height, platform_layout):
     supports = [0.0]
-    for room, platform_x, room_height, platform_width in PLATFORM_LAYOUT:
+    for room, platform_x, room_height, platform_width in platform_layout:
         if abs(player_x - platform_x) <= platform_width / 2 + PLATFORM_EDGE_PADDING:
             supports.append(
                 float(
@@ -252,6 +292,7 @@ def main():
             str(Path(__file__).parent / "images" / "robot" / "robot_attack_sheet.png")
         )
         player_x = CANVAS_WIDTH // 2
+        platform_layout, shelter_layout, map_battery_layout = generate_random_map()
         left_pressed = False
         right_pressed = False
         space_pressed = False
@@ -356,7 +397,7 @@ def main():
                     night_elapsed += delta_time
 
                 player_touching_shelter = False
-                for shelter_room, shelter_x, shelter_height in SHELTER_LAYOUT:
+                for shelter_room, shelter_x, shelter_height in shelter_layout:
                     if (
                         camera_room == shelter_room
                         and abs(player_x - shelter_x)
@@ -385,6 +426,8 @@ def main():
                     day_number += 1
                     is_night = False
                     night_elapsed = 0.0
+                    platform_layout, shelter_layout, map_battery_layout = generate_random_map()
+                    player_x = CANVAS_WIDTH // 2
                 elif (
                     player_touching_shelter
                     and not shelter_rest_used
@@ -447,7 +490,7 @@ def main():
             if (
                 not is_airborne
                 and current_time >= landing_until
-                and get_support_height(player_x, player_height) is None
+                and get_support_height(player_x, player_height, platform_layout) is None
             ):
                 is_airborne = True
                 vertical_velocity = 0.0
@@ -485,7 +528,7 @@ def main():
                         * 0.5
                         * delta_time
                     )
-                    for room, platform_x, room_height, platform_width in PLATFORM_LAYOUT:
+                    for room, platform_x, room_height, platform_width in platform_layout:
                         platform_height = (
                             room * CANVAS_HEIGHT
                             + room_height
@@ -670,7 +713,7 @@ def main():
                 int(screen_character_top // CANVAS_HEIGHT),
             )
             camera_y = camera_room * CANVAS_HEIGHT
-            for battery_index, (battery_room, battery_x, room_height) in enumerate(MAP_BATTERY_LAYOUT):
+            for battery_index, (battery_room, battery_x, room_height) in enumerate(map_battery_layout):
                 battery_screen_y = (
                     FLOOR_GROUND_Y
                     + room_height
@@ -739,7 +782,7 @@ def main():
                         FLOOR_TILE_HEIGHT,
                     )
 
-            for platform_room, platform_x, room_height, platform_width in PLATFORM_LAYOUT:
+            for platform_room, platform_x, room_height, platform_width in platform_layout:
                 if camera_room != platform_room:
                     continue
                 platform_y = (
@@ -777,7 +820,7 @@ def main():
                     True,
                 )
 
-            for shelter_room, shelter_x, shelter_height in SHELTER_LAYOUT:
+            for shelter_room, shelter_x, shelter_height in shelter_layout:
                 if camera_room != shelter_room:
                     continue
                 shelter_platform_y = FLOOR_GROUND_Y + shelter_height
@@ -790,7 +833,7 @@ def main():
                     SHELTER_WIDTH,
                     SHELTER_HEIGHT,
                 )
-            for battery_index, (battery_room, battery_x, room_height) in enumerate(MAP_BATTERY_LAYOUT):
+            for battery_index, (battery_room, battery_x, room_height) in enumerate(map_battery_layout):
                 if (
                     camera_room == battery_room
                     and battery_index not in collected_batteries
