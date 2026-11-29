@@ -439,15 +439,16 @@ def main():
                 CANVAS_WIDTH,
                 CANVAS_HEIGHT,
             )
-            for floor_center_x in range(
-                0, CANVAS_WIDTH + FLOOR_TILE_WIDTH, FLOOR_TILE_WIDTH
-            ):
-                floor_image.draw(
-                    floor_center_x,
-                    FLOOR_TILE_HEIGHT / 2 + FLOOR_TILE_OFFSET_Y,
-                    FLOOR_TILE_WIDTH,
-                    FLOOR_TILE_HEIGHT,
-                )
+            if camera_room == 0:
+                for floor_center_x in range(
+                    0, CANVAS_WIDTH + FLOOR_TILE_WIDTH, FLOOR_TILE_WIDTH
+                ):
+                    floor_image.draw(
+                        floor_center_x,
+                        FLOOR_TILE_HEIGHT / 2 + FLOOR_TILE_OFFSET_Y,
+                        FLOOR_TILE_WIDTH,
+                        FLOOR_TILE_HEIGHT,
+                    )
             if camera_room == 0:
                 shelter_image.draw(
                     SHELTER_X,
