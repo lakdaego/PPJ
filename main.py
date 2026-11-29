@@ -83,9 +83,12 @@ SHELTER_X = 260
 SHELTER_WIDTH = 65
 SHELTER_HEIGHT = 82
 SHELTER_LAYOUT = (
-    (0, 260),
-    (3, 220),
-    (5, 900),
+    (0, 170, 60),
+    (1, 830, 480),
+    (2, 610, 620),
+    (3, 220, 270),
+    (4, 610, 620),
+    (5, 830, 480),
 )
 BATTERY_X = 980
 BATTERY_SIZE = 52
@@ -161,12 +164,12 @@ PLATFORM_LAYOUT = (
     (5, 390, 620),
 )
 MAP_BATTERY_LAYOUT = (
-    (0, 980, 0),
-    (1, 420, 610),
-    (2, 150, 570),
-    (3, 430, 610),
-    (4, 170, 590),
-    (5, 980, 620),
+    (0, 390, 130),
+    (1, 390, 620),
+    (2, 610, 620),
+    (3, 390, 620),
+    (4, 170, 480),
+    (5, 390, 620),
 )
 IDLE_REFERENCE_ANCHOR_Y = sum(IDLE_FRAME_ANCHOR_YS) / len(IDLE_FRAME_ANCHOR_YS)
 
@@ -340,13 +343,18 @@ def main():
                     night_elapsed += delta_time
 
                 player_touching_shelter = False
-                for shelter_room, shelter_x in SHELTER_LAYOUT:
+                for shelter_room, shelter_x, shelter_height in SHELTER_LAYOUT:
                     if (
                         camera_room == shelter_room
                         and abs(player_x - shelter_x)
-                        < (PLAYER_SIZE + SHELTER_WIDTH) / 2
-                        and abs(player_height - shelter_room * CANVAS_HEIGHT)
-                        <= SHELTER_HEIGHT
+                        <= SHELTER_WIDTH / 2
+                        and abs(
+                            player_height
+                            - (
+                                shelter_room * CANVAS_HEIGHT
+                                + shelter_height
+                            )
+                        ) <= 18
                     ):
                         player_touching_shelter = True
                         break
@@ -640,9 +648,10 @@ def main():
             camera_y = camera_room * CANVAS_HEIGHT
             for battery_index, (battery_room, battery_x, room_height) in enumerate(MAP_BATTERY_LAYOUT):
                 battery_screen_y = (
-                    FIELD_OBJECT_GROUND_Y
-                    + BATTERY_SIZE / 2
+                    FLOOR_GROUND_Y
                     + room_height
+                    + PLATFORM_HEIGHT / 2
+                    + BATTERY_SIZE / 2
                 )
                 if (
                     battery_index not in collected_batteries
@@ -753,12 +762,16 @@ def main():
                     True,
                 )
 
-            for shelter_room, shelter_x in SHELTER_LAYOUT:
+            for shelter_room, shelter_x, shelter_height in SHELTER_LAYOUT:
                 if camera_room != shelter_room:
                     continue
+                shelter_platform_y = FLOOR_GROUND_Y + shelter_height
                 shelter_image.draw(
                     shelter_x + screen_shake_x,
-                    FIELD_OBJECT_GROUND_Y + SHELTER_HEIGHT / 2 + screen_shake_y,
+                    shelter_platform_y
+                    + PLATFORM_HEIGHT / 2
+                    + SHELTER_HEIGHT / 2
+                    + screen_shake_y,
                     SHELTER_WIDTH,
                     SHELTER_HEIGHT,
                 )
@@ -768,9 +781,10 @@ def main():
                     and battery_index not in collected_batteries
                 ):
                     battery_screen_y = (
-                        FIELD_OBJECT_GROUND_Y
-                        + BATTERY_SIZE / 2
+                        FLOOR_GROUND_Y
                         + room_height
+                        + PLATFORM_HEIGHT / 2
+                        + BATTERY_SIZE / 2
                     )
                     battery_image.draw(
                         battery_x + screen_shake_x,
