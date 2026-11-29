@@ -1,4 +1,5 @@
 from pathlib import Path
+from random import randint
 from time import perf_counter
 
 import pico2d
@@ -497,28 +498,51 @@ def main():
                 battery_collected = True
             flip = "h" if facing < 0 else ""
 
+            remaining_day_seconds = max(
+                0.0,
+                DAY_DURATION - day_elapsed,
+            )
+            screen_shake_x = 0
+            screen_shake_y = 0
+            if not game_over:
+                if is_night:
+                    night_shake_progress = night_elapsed / NIGHT_DURATION
+                    shake_progress = 0.5 + 0.5 * min(
+                        1.0,
+                        night_shake_progress,
+                    )
+                elif remaining_day_seconds <= 30.0:
+                    shake_progress = (
+                        30.0 - remaining_day_seconds
+                    ) / 30.0
+                else:
+                    shake_progress = 0.0
+
+                shake_progress = min(1.0, max(0.0, shake_progress))
+                shake_amplitude = round(2 + shake_progress * 10)
+                screen_shake_x = randint(-shake_amplitude, shake_amplitude)
+                screen_shake_y = randint(-shake_amplitude, shake_amplitude)
+
             clear_canvas()
             background_image.draw(
-                CANVAS_WIDTH / 2,
-                CANVAS_HEIGHT / 2,
-                CANVAS_WIDTH,
-                CANVAS_HEIGHT,
+                CANVAS_WIDTH / 2 + screen_shake_x,
+                CANVAS_HEIGHT / 2 + screen_shake_y,
+                CANVAS_WIDTH + 24,
+                CANVAS_HEIGHT + 24,
             )
             if camera_room == 0:
                 for floor_center_x in range(
                     0, CANVAS_WIDTH + FLOOR_TILE_WIDTH, FLOOR_TILE_WIDTH
                 ):
                     floor_image.draw(
-                        floor_center_x,
-                        FLOOR_TILE_HEIGHT / 2 + FLOOR_TILE_OFFSET_Y,
+                        floor_center_x + screen_shake_x,
+                        FLOOR_TILE_HEIGHT / 2
+                        + FLOOR_TILE_OFFSET_Y
+                        + screen_shake_y,
                         FLOOR_TILE_WIDTH,
                         FLOOR_TILE_HEIGHT,
                     )
 
-            remaining_day_seconds = max(
-                0.0,
-                DAY_DURATION - day_elapsed,
-            )
             if is_night:
                 darkness_alpha = 255
             elif remaining_day_seconds <= 60.0:
@@ -544,15 +568,15 @@ def main():
 
             if camera_room == 0:
                 shelter_image.draw(
-                    SHELTER_X,
-                    FIELD_OBJECT_GROUND_Y + SHELTER_HEIGHT / 2,
+                    SHELTER_X + screen_shake_x,
+                    FIELD_OBJECT_GROUND_Y + SHELTER_HEIGHT / 2 + screen_shake_y,
                     SHELTER_WIDTH,
                     SHELTER_HEIGHT,
                 )
             if not battery_collected and camera_room == 0:
                 battery_image.draw(
-                    BATTERY_X,
-                    battery_center_y - camera_y,
+                    BATTERY_X + screen_shake_x,
+                    battery_center_y - camera_y + screen_shake_y,
                     BATTERY_SIZE,
                     BATTERY_SIZE,
                 )
@@ -629,8 +653,8 @@ def main():
                 frame_height,
                 0,
                 flip,
-                frame_x,
-                frame_y - camera_y,
+                frame_x + screen_shake_x,
+                frame_y - camera_y + screen_shake_y,
                 draw_width,
                 draw_height,
             )
