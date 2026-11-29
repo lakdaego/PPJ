@@ -520,7 +520,7 @@ def main():
                     shake_progress = 0.0
 
                 shake_progress = min(1.0, max(0.0, shake_progress))
-                shake_amplitude = round(shake_progress * 6)
+                shake_amplitude = round(shake_progress * 4)
                 screen_shake_x = randint(-shake_amplitude, shake_amplitude)
                 screen_shake_y = randint(-shake_amplitude, shake_amplitude)
 
