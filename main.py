@@ -184,35 +184,30 @@ def generate_random_map():
     shelter_rooms = (1, 2, 3, 4, 5)
 
     for room in range(6):
-        previous_x = randint(170, 830)
-        previous_height = 0
-        horizontal_bias = randint(-1, 1)
+        height_bands = [35, 95, 155, 220, 290, 360, 430, 500, 570, 625]
+        shuffle(height_bands)
+        selected_bands = sorted(height_bands[:randrange(8, 11)])
+        shuffled_x = [130, 330, 530, 760, 990, 1160]
+        shuffle(shuffled_x)
+        previous_x = shuffled_x[0]
 
-        for step in range(10):
-            vertical_gap = randint(45, 65)
-            if step in (3, 7) and randint(0, 5) == 0:
-                vertical_gap = randint(85, 105)
-            room_height = previous_height + vertical_gap
-            if room_height > 620:
-                break
+        for band_index, room_height in enumerate(selected_bands):
+            room_height += randint(-18, 18)
+            room_height = min(650, max(25, room_height))
 
-            if randint(0, 3) == 0:
-                horizontal_bias = -horizontal_bias
-            horizontal_distance = randint(55, 150)
-            platform_x = previous_x + horizontal_bias * horizontal_distance
-            platform_x = max(100, min(1180, platform_x))
+            if randint(0, 2) == 0:
+                platform_x = randrange(90, 1191)
+            else:
+                platform_x = (
+                    shuffled_x[band_index % len(shuffled_x)]
+                    + randint(-110, 110)
+                )
+            platform_x = max(70, min(1210, platform_x))
 
-            if platform_x <= 150:
-                horizontal_bias = 1
-            elif platform_x >= 1130:
-                horizontal_bias = -1
-
-            platform_width = randrange(65, 125, 5)
+            platform_width = randrange(55, 115, 5)
             platforms.append(
                 (room, platform_x, room_height, platform_width)
             )
-            previous_x = platform_x
-            previous_height = room_height
 
         if room in shelter_rooms:
             shelter_candidates = [
