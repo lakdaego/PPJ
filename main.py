@@ -107,6 +107,7 @@ DAY_DURATION = 180.0
 NIGHT_DURATION = 30.0
 PLATFORM_WIDTH = 110
 PLATFORM_HEIGHT = 14
+PLATFORM_RENDER_OFFSET_Y = -10
 PLATFORM_LAYOUT = (
     (0, 170, 60, 150),
     (0, 390, 130, 90),
@@ -178,7 +179,13 @@ def get_support_height(player_x, player_height):
     supports = [0.0]
     for room, platform_x, room_height, platform_width in PLATFORM_LAYOUT:
         if abs(player_x - platform_x) <= (PLAYER_SIZE + platform_width) / 2:
-            supports.append(float(room * CANVAS_HEIGHT + room_height))
+            supports.append(
+                float(
+                    room * CANVAS_HEIGHT
+                    + room_height
+                    + PLATFORM_RENDER_OFFSET_Y
+                )
+            )
     reachable_supports = [
         support
         for support in supports
@@ -216,6 +223,9 @@ def main():
         )
         battery_image = load_image(
             str(Path(__file__).parent / "images" / "world" / "battery.png")
+        )
+        platform_image = load_image(
+            str(Path(__file__).parent / "images" / "background" / "balpan_clean.PNG")
         )
         hud_frame_image = load_image(
             str(Path(__file__).parent / "images" / "hud" / "hud1_frame.PNG")
@@ -471,7 +481,11 @@ def main():
                         * delta_time
                     )
                     for room, platform_x, room_height, platform_width in PLATFORM_LAYOUT:
-                        platform_height = room * CANVAS_HEIGHT + room_height
+                        platform_height = (
+                            room * CANVAS_HEIGHT
+                            + room_height
+                            + PLATFORM_RENDER_OFFSET_Y
+                        )
                         if (
                             abs(player_x - platform_x)
                             <= (PLAYER_SIZE + platform_width) / 2
@@ -722,25 +736,16 @@ def main():
             for platform_room, platform_x, room_height, platform_width in PLATFORM_LAYOUT:
                 if camera_room != platform_room:
                     continue
-                platform_y = FLOOR_GROUND_Y + room_height
-                draw_rectangle(
-                    platform_x
-                    - platform_width / 2
-                    + screen_shake_x,
-                    platform_y
-                    - PLATFORM_HEIGHT / 2
-                    + screen_shake_y,
-                    platform_x
-                    + platform_width / 2
-                    + screen_shake_x,
-                    platform_y
-                    + PLATFORM_HEIGHT / 2
-                    + screen_shake_y,
-                    80,
-                    90,
-                    110,
-                    255,
-                    True,
+                platform_y = (
+                    FLOOR_GROUND_Y
+                    + room_height
+                    + PLATFORM_RENDER_OFFSET_Y
+                )
+                platform_image.draw(
+                    platform_x + screen_shake_x,
+                    platform_y + screen_shake_y,
+                    platform_width,
+                    18,
                 )
 
             if is_night:
