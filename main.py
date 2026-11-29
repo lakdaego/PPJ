@@ -10,6 +10,7 @@ from pico2d import (
     SDL_QUIT,
     SDLK_ESCAPE,
     SDLK_LEFT,
+    SDLK_r,
     SDLK_RIGHT,
     SDLK_SPACE,
     SDLK_x,
@@ -393,6 +394,31 @@ def main():
                 elif event.type == SDL_KEYDOWN:
                     if event.key == SDLK_ESCAPE:
                         game_running = False
+                    elif event.key == SDLK_r:
+                        player_x = CANVAS_WIDTH // 2
+                        player_height = 0.0
+                        vertical_velocity = 0.0
+                        is_airborne = False
+                        landing_until = 0.0
+                        hp = 3
+                        jetpack_fuel = JETPACK_FUEL_MAX
+                        fuel_was_full_or_above_zero = True
+                        collected_batteries = set()
+                        camera_room = 0
+                        day_elapsed = DAY_DURATION - 70.0
+                        day_number = 1
+                        is_night = False
+                        game_over = False
+                        night_elapsed = 0.0
+                        shelter_rest_used = False
+                        shelter_warning_until = 0.0
+                        left_pressed = False
+                        right_pressed = False
+                        space_pressed = False
+                        jetpack_pressed = False
+                        attack_pressed = False
+                        is_attacking = False
+                        platform_layout, shelter_layout, map_battery_layout = generate_random_map()
                     elif event.key == SDLK_LEFT and night_movement_allowed:
                         left_pressed = True
                     elif event.key == SDLK_RIGHT and night_movement_allowed:
