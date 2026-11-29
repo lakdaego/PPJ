@@ -184,10 +184,13 @@ def generate_random_map():
     shelters = []
     batteries = []
     shelter_rooms = tuple(range(3, TOTAL_FLOORS, 3))
+    previous_route_x = randrange(180, 1101)
+    previous_route_height = 35
 
     for room in range(TOTAL_FLOORS):
-        previous_x = randrange(180, 1101)
-        previous_height = 0
+        previous_x = previous_route_x + randint(-180, 180)
+        previous_x = max(100, min(1180, previous_x))
+        previous_height = previous_route_height
         horizontal_direction = 1 if randint(0, 1) else -1
 
         for step in range(12):
@@ -244,6 +247,15 @@ def generate_random_map():
             previous_x = platform_x
             previous_height = room_height
 
+        route_platforms = [
+            platform
+            for platform in platforms
+            if platform[0] == room
+        ]
+        if route_platforms:
+            previous_route_x = route_platforms[-1][1]
+            previous_route_height = route_platforms[-1][2]
+
         if room in shelter_rooms:
             shelter_candidates = [
                 platform
@@ -263,7 +275,7 @@ def generate_random_map():
             and platform[2] >= 110
         ]
         shuffle(battery_candidates)
-        battery_count = 1 if room in (0, 5, 10, 15, 20, 25) else 0
+        battery_count = 2 if room <= 20 else 1
         for battery_platform in battery_candidates[:battery_count]:
             batteries.append(
                 (
