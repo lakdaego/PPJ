@@ -295,13 +295,26 @@ def main():
             )
 
             direction = int(right_pressed) - int(left_pressed)
+            remaining_day_seconds = max(
+                0.0,
+                DAY_DURATION - day_elapsed,
+            )
+            movement_speed_multiplier = (
+                0.70
+                if is_night or remaining_day_seconds <= 30.0
+                else 1.0
+            )
             if direction and night_movement_allowed:
                 facing = direction
                 player_x = max(
                     PLAYER_MARGIN,
                     min(
                         CANVAS_WIDTH - PLAYER_MARGIN,
-                        player_x + direction * PLAYER_SPEED * delta_time,
+                        player_x
+                        + direction
+                        * PLAYER_SPEED
+                        * movement_speed_multiplier
+                        * delta_time,
                     ),
                 )
 
