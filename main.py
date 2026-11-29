@@ -151,6 +151,8 @@ def main():
         jetpack_fuel = JETPACK_FUEL_MAX
         jetpack_active = False
         hp = 3
+        battery_collected = False
+        camera_y = 0.0
         fuel_was_full_or_above_zero = True
         previous_time = perf_counter()
         idle_animation_start = previous_time
@@ -416,6 +418,18 @@ def main():
                 / FRAME_SIZE
                 + player_height
             )
+            camera_threshold_y = CANVAS_HEIGHT - 150
+            target_camera_y = max(0.0, frame_y - camera_threshold_y)
+            camera_y += (target_camera_y - camera_y) * min(1.0, delta_time * 8.0)
+            battery_center_y = FIELD_OBJECT_GROUND_Y + BATTERY_SIZE / 2
+            if (
+                not battery_collected
+                and hp < HP_MAX
+                and abs(player_x - BATTERY_X) < (PLAYER_SIZE + BATTERY_SIZE) / 2
+                and abs(frame_y - battery_center_y) < (PLAYER_SIZE + BATTERY_SIZE) / 2
+            ):
+                hp += 1
+                battery_collected = True
             flip = "h" if facing < 0 else ""
 
             clear_canvas()
@@ -430,22 +444,23 @@ def main():
             ):
                 floor_image.draw(
                     floor_center_x,
-                    FLOOR_TILE_HEIGHT / 2 + FLOOR_TILE_OFFSET_Y,
+                    FLOOR_TILE_HEIGHT / 2 + FLOOR_TILE_OFFSET_Y - camera_y,
                     FLOOR_TILE_WIDTH,
                     FLOOR_TILE_HEIGHT,
                 )
             shelter_image.draw(
                 SHELTER_X,
-                FIELD_OBJECT_GROUND_Y + SHELTER_HEIGHT / 2,
+                FIELD_OBJECT_GROUND_Y + SHELTER_HEIGHT / 2 - camera_y,
                 SHELTER_WIDTH,
                 SHELTER_HEIGHT,
             )
-            battery_image.draw(
-                BATTERY_X,
-                FIELD_OBJECT_GROUND_Y + BATTERY_SIZE / 2,
-                BATTERY_SIZE,
-                BATTERY_SIZE,
-            )
+            if not battery_collected:
+                battery_image.draw(
+                    BATTERY_X,
+                    battery_center_y - camera_y,
+                    BATTERY_SIZE,
+                    BATTERY_SIZE,
+                )
             fuel_ratio = jetpack_fuel / JETPACK_FUEL_MAX
             fuel_fill_width = (HUD_WIDTH - 4) * fuel_ratio
             draw_rectangle(
@@ -497,7 +512,7 @@ def main():
                 0,
                 flip,
                 frame_x,
-                frame_y,
+                frame_y - camera_y,
                 draw_width,
                 draw_height,
             )
