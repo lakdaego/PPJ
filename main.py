@@ -152,7 +152,7 @@ def main():
         jetpack_active = False
         hp = 3
         battery_collected = False
-        camera_y = 0.0
+        camera_room = 0
         fuel_was_full_or_above_zero = True
         previous_time = perf_counter()
         idle_animation_start = previous_time
@@ -418,43 +418,56 @@ def main():
                 / FRAME_SIZE
                 + player_height
             )
-            camera_threshold_y = CANVAS_HEIGHT - 150
-            target_camera_y = max(0.0, frame_y - camera_threshold_y)
-            camera_y += (target_camera_y - camera_y) * min(1.0, delta_time * 8.0)
+            camera_room = max(0, int(player_height // CANVAS_HEIGHT))
+            camera_y = camera_room * CANVAS_HEIGHT
             battery_center_y = FIELD_OBJECT_GROUND_Y + BATTERY_SIZE / 2
             if (
                 not battery_collected
+                and camera_room == 0
                 and hp < HP_MAX
                 and abs(player_x - BATTERY_X) < (PLAYER_SIZE + BATTERY_SIZE) / 2
-                and abs(frame_y - battery_center_y) < (PLAYER_SIZE + BATTERY_SIZE) / 2
+                and abs(frame_y - camera_y - battery_center_y) < (PLAYER_SIZE + BATTERY_SIZE) / 2
             ):
                 hp += 1
                 battery_collected = True
             flip = "h" if facing < 0 else ""
 
             clear_canvas()
-            background_image.draw(
-                CANVAS_WIDTH / 2,
-                CANVAS_HEIGHT / 2,
-                CANVAS_WIDTH,
-                CANVAS_HEIGHT,
-            )
-            for floor_center_x in range(
-                0, CANVAS_WIDTH + FLOOR_TILE_WIDTH, FLOOR_TILE_WIDTH
-            ):
-                floor_image.draw(
-                    floor_center_x,
-                    FLOOR_TILE_HEIGHT / 2 + FLOOR_TILE_OFFSET_Y - camera_y,
-                    FLOOR_TILE_WIDTH,
-                    FLOOR_TILE_HEIGHT,
+            for room_index in range(camera_room - 1, camera_room + 2):
+                if room_index < 0:
+                    continue
+                background_image.draw(
+                    CANVAS_WIDTH / 2,
+                    CANVAS_HEIGHT / 2 + room_index * CANVAS_HEIGHT - camera_y,
+                    CANVAS_WIDTH,
+                    CANVAS_HEIGHT,
                 )
-            shelter_image.draw(
-                SHELTER_X,
-                FIELD_OBJECT_GROUND_Y + SHELTER_HEIGHT / 2 - camera_y,
-                SHELTER_WIDTH,
-                SHELTER_HEIGHT,
-            )
-            if not battery_collected:
+            for room_index in range(camera_room - 1, camera_room + 2):
+                if room_index < 0:
+                    continue
+                room_floor_y = (
+                    FLOOR_TILE_HEIGHT / 2
+                    + FLOOR_TILE_OFFSET_Y
+                    + room_index * CANVAS_HEIGHT
+                    - camera_y
+                )
+                for floor_center_x in range(
+                    0, CANVAS_WIDTH + FLOOR_TILE_WIDTH, FLOOR_TILE_WIDTH
+                ):
+                    floor_image.draw(
+                        floor_center_x,
+                        room_floor_y,
+                        FLOOR_TILE_WIDTH,
+                        FLOOR_TILE_HEIGHT,
+                    )
+            if camera_room == 0:
+                shelter_image.draw(
+                    SHELTER_X,
+                    FIELD_OBJECT_GROUND_Y + SHELTER_HEIGHT / 2,
+                    SHELTER_WIDTH,
+                    SHELTER_HEIGHT,
+                )
+            if not battery_collected and camera_room == 0:
                 battery_image.draw(
                     BATTERY_X,
                     battery_center_y - camera_y,
