@@ -181,35 +181,63 @@ def generate_random_map():
     platforms = []
     shelters = []
     batteries = []
-    shelter_rooms = (0, 2, 4)
+    shelter_rooms = (1, 2, 3, 4, 5)
 
     for room in range(6):
-        available_x = [170, 390, 610, 830]
-        for height_step in range(9):
-            shuffle(available_x)
-            platform_x = available_x[height_step % len(available_x)]
-            platform_width = randrange(95, 191, 5)
-            room_height = 60 + height_step * 70
+        previous_x = randint(170, 830)
+        previous_height = 0
+        route_heights = []
+
+        for step in range(10):
+            vertical_gap = 55
+            if step in (3, 7) and randint(0, 2) == 0:
+                vertical_gap = 110
+            room_height = previous_height + vertical_gap
+            if room_height > 620:
+                break
+
+            horizontal_direction = randint(-1, 1)
+            if horizontal_direction == 0:
+                horizontal_direction = 1 if randint(0, 1) else -1
+            platform_x = previous_x + horizontal_direction * randint(140, 220)
+            platform_x = max(130, min(1150, platform_x))
+
+            platform_width = randrange(105, 181, 5)
             platforms.append(
                 (room, platform_x, room_height, platform_width)
             )
+            route_heights.append(room_height)
+            previous_x = platform_x
+            previous_height = room_height
 
         if room in shelter_rooms:
-            shelter_height = 60 + randrange(0, 9) * 70
-            shelter_x = randrange(120, 1161, 10)
+            shelter_candidates = [
+                platform
+                for platform in platforms
+                if platform[0] == room
+                and platform[2] >= 220
+            ]
+            shelter_platform = shelter_candidates[randrange(len(shelter_candidates))]
+            shelter_x = shelter_platform[1]
+            shelter_height = shelter_platform[2]
             shelters.append((room, shelter_x, shelter_height))
 
-        for battery_room_height in (
-            130,
-            270,
-            410,
-            550,
-        ):
-            if room == randrange(6):
-                battery_x = randrange(120, 1161, 10)
-                batteries.append(
-                    (room, battery_x, battery_room_height)
+        battery_count = 2
+        battery_candidates = [
+            platform
+            for platform in platforms
+            if platform[0] == room
+            and platform[2] >= 110
+        ]
+        shuffle(battery_candidates)
+        for battery_platform in battery_candidates[:battery_count]:
+            batteries.append(
+                (
+                    room,
+                    battery_platform[1],
+                    battery_platform[2],
                 )
+            )
 
     if not batteries:
         batteries.append((0, 390, 130))
