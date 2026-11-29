@@ -652,6 +652,8 @@ def main():
                     and abs(frame_y - camera_y - battery_screen_y) < (PLAYER_SIZE + BATTERY_SIZE) / 2
                 ):
                     hp += 1
+                    jetpack_fuel = JETPACK_FUEL_MAX
+                    fuel_was_full_or_above_zero = True
                     collected_batteries.add(battery_index)
             flip = "h" if facing < 0 else ""
 
