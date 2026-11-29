@@ -259,8 +259,13 @@ def main():
                     and player_height <= SHELTER_HEIGHT
                 )
 
-                if player_touching_shelter and not shelter_rest_used:
+                if (
+                    player_touching_shelter
+                    and not shelter_rest_used
+                    and hp >= 3
+                ):
                     shelter_rest_used = True
+                    hp -= 3
                     day_elapsed = 0.0
                     day_number += 1
                     is_night = False
