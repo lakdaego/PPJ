@@ -563,21 +563,13 @@ def main():
                     f"{day_number}일차  낮 "
                     f"{remaining_minutes:02d}:{remaining_remainder:02d}"
                 )
-            timer_width = 230
-            draw_rectangle(
-                CANVAS_WIDTH / 2 - timer_width / 2,
-                CANVAS_HEIGHT - 58,
-                CANVAS_WIDTH / 2 + timer_width / 2,
-                CANVAS_HEIGHT - 18,
-                20,
-                20,
-                30,
-                210,
-                True,
+            timer_text_width = sum(
+                28 if "가" <= character <= "힣" else 14
+                for character in timer_text
             )
             timer_font.draw(
-                CANVAS_WIDTH / 2 - timer_width / 2 + 18,
-                CANVAS_HEIGHT - 49,
+                CANVAS_WIDTH - timer_text_width - 24,
+                24,
                 timer_text,
                 (255, 255, 255),
             )
