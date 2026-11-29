@@ -108,60 +108,60 @@ NIGHT_DURATION = 30.0
 PLATFORM_WIDTH = 110
 PLATFORM_HEIGHT = 14
 PLATFORM_LAYOUT = (
-    (0, 170, 60),
-    (0, 390, 130),
-    (0, 610, 200),
-    (0, 830, 270),
-    (0, 610, 340),
-    (0, 390, 410),
-    (0, 170, 480),
-    (0, 390, 550),
-    (0, 610, 620),
-    (1, 830, 60),
-    (1, 610, 130),
-    (1, 390, 200),
-    (1, 170, 270),
-    (1, 390, 340),
-    (1, 610, 410),
-    (1, 830, 480),
-    (1, 610, 550),
-    (1, 390, 620),
-    (2, 170, 60),
-    (2, 390, 130),
-    (2, 610, 200),
-    (2, 830, 270),
-    (2, 610, 340),
-    (2, 390, 410),
-    (2, 170, 480),
-    (2, 390, 550),
-    (2, 610, 620),
-    (3, 830, 60),
-    (3, 610, 130),
-    (3, 390, 200),
-    (3, 170, 270),
-    (3, 390, 340),
-    (3, 610, 410),
-    (3, 830, 480),
-    (3, 610, 550),
-    (3, 390, 620),
-    (4, 170, 60),
-    (4, 390, 130),
-    (4, 610, 200),
-    (4, 830, 270),
-    (4, 610, 340),
-    (4, 390, 410),
-    (4, 170, 480),
-    (4, 390, 550),
-    (4, 610, 620),
-    (5, 830, 60),
-    (5, 610, 130),
-    (5, 390, 200),
-    (5, 170, 270),
-    (5, 390, 340),
-    (5, 610, 410),
-    (5, 830, 480),
-    (5, 610, 550),
-    (5, 390, 620),
+    (0, 170, 60, 150),
+    (0, 390, 130, 90),
+    (0, 610, 200, 180),
+    (0, 830, 270, 110),
+    (0, 610, 340, 70),
+    (0, 390, 410, 140),
+    (0, 170, 480, 95),
+    (0, 390, 550, 170),
+    (0, 610, 620, 80),
+    (1, 830, 60, 80),
+    (1, 610, 130, 160),
+    (1, 390, 200, 105),
+    (1, 170, 270, 190),
+    (1, 390, 340, 75),
+    (1, 610, 410, 145),
+    (1, 830, 480, 100),
+    (1, 610, 550, 175),
+    (1, 390, 620, 85),
+    (2, 170, 60, 170),
+    (2, 390, 130, 85),
+    (2, 610, 200, 130),
+    (2, 830, 270, 70),
+    (2, 610, 340, 190),
+    (2, 390, 410, 100),
+    (2, 170, 480, 150),
+    (2, 390, 550, 75),
+    (2, 610, 620, 160),
+    (3, 830, 60, 145),
+    (3, 610, 130, 95),
+    (3, 390, 200, 180),
+    (3, 170, 270, 65),
+    (3, 390, 340, 155),
+    (3, 610, 410, 90),
+    (3, 830, 480, 170),
+    (3, 610, 550, 80),
+    (3, 390, 620, 140),
+    (4, 170, 60, 70),
+    (4, 390, 130, 175),
+    (4, 610, 200, 100),
+    (4, 830, 270, 150),
+    (4, 610, 340, 85),
+    (4, 390, 410, 190),
+    (4, 170, 480, 110),
+    (4, 390, 550, 160),
+    (4, 610, 620, 75),
+    (5, 830, 60, 180),
+    (5, 610, 130, 90),
+    (5, 390, 200, 140),
+    (5, 170, 270, 100),
+    (5, 390, 340, 165),
+    (5, 610, 410, 70),
+    (5, 830, 480, 150),
+    (5, 610, 550, 95),
+    (5, 390, 620, 185),
 )
 MAP_BATTERY_LAYOUT = (
     (0, 390, 130),
@@ -176,8 +176,8 @@ IDLE_REFERENCE_ANCHOR_Y = sum(IDLE_FRAME_ANCHOR_YS) / len(IDLE_FRAME_ANCHOR_YS)
 
 def get_support_height(player_x, player_height):
     supports = [0.0]
-    for room, platform_x, room_height in PLATFORM_LAYOUT:
-        if abs(player_x - platform_x) <= (PLAYER_SIZE + PLATFORM_WIDTH) / 2:
+    for room, platform_x, room_height, platform_width in PLATFORM_LAYOUT:
+        if abs(player_x - platform_x) <= (PLAYER_SIZE + platform_width) / 2:
             supports.append(float(room * CANVAS_HEIGHT + room_height))
     reachable_supports = [
         support
@@ -470,11 +470,11 @@ def main():
                         * 0.5
                         * delta_time
                     )
-                    for room, platform_x, room_height in PLATFORM_LAYOUT:
+                    for room, platform_x, room_height, platform_width in PLATFORM_LAYOUT:
                         platform_height = room * CANVAS_HEIGHT + room_height
                         if (
                             abs(player_x - platform_x)
-                            <= (PLAYER_SIZE + PLATFORM_WIDTH) / 2
+                            <= (PLAYER_SIZE + platform_width) / 2
                             and previous_height >= platform_height
                             and player_height <= platform_height
                         ):
@@ -715,19 +715,19 @@ def main():
                         FLOOR_TILE_HEIGHT,
                     )
 
-            for platform_room, platform_x, room_height in PLATFORM_LAYOUT:
+            for platform_room, platform_x, room_height, platform_width in PLATFORM_LAYOUT:
                 if camera_room != platform_room:
                     continue
                 platform_y = FLOOR_GROUND_Y + room_height
                 draw_rectangle(
                     platform_x
-                    - PLATFORM_WIDTH / 2
+                    - platform_width / 2
                     + screen_shake_x,
                     platform_y
                     - PLATFORM_HEIGHT / 2
                     + screen_shake_y,
                     platform_x
-                    + PLATFORM_WIDTH / 2
+                    + platform_width / 2
                     + screen_shake_x,
                     platform_y
                     + PLATFORM_HEIGHT / 2
