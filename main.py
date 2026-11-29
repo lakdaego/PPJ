@@ -366,6 +366,8 @@ def main():
                             - (
                                 shelter_room * CANVAS_HEIGHT
                                 + shelter_height
+                                + PLATFORM_RENDER_OFFSET_Y
+                                + PLATFORM_CONTACT_OFFSET_Y
                             )
                         ) <= 18
                     ):
