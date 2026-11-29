@@ -524,16 +524,19 @@ def main():
                         1.0,
                         night_shake_progress,
                     )
+                    shake_amplitude = round(
+                        2 + shake_progress * 2
+                    )
                 elif remaining_day_seconds <= 30.0:
                     shake_progress = (
                         30.0 - remaining_day_seconds
                     ) / 30.0
-                    shake_progress *= 0.5
+                    shake_amplitude = round(
+                        2 + shake_progress * 2
+                    )
                 else:
                     shake_progress = 0.0
-
-                shake_progress = min(1.0, max(0.0, shake_progress))
-                shake_amplitude = round(shake_progress * 4)
+                    shake_amplitude = 0
                 screen_shake_x = randint(-shake_amplitude, shake_amplitude)
                 screen_shake_y = randint(-shake_amplitude, shake_amplitude)
 
