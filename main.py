@@ -177,6 +177,21 @@ MAP_BATTERY_LAYOUT = (
 IDLE_REFERENCE_ANCHOR_Y = sum(IDLE_FRAME_ANCHOR_YS) / len(IDLE_FRAME_ANCHOR_YS)
 
 
+def get_support_height(player_x, player_height):
+    supports = [0.0]
+    for room, platform_x, room_height in PLATFORM_LAYOUT:
+        if abs(player_x - platform_x) <= (PLAYER_SIZE + PLATFORM_WIDTH) / 2:
+            supports.append(float(room * CANVAS_HEIGHT + room_height))
+    reachable_supports = [
+        support
+        for support in supports
+        if abs(player_height - support) <= 12.0
+    ]
+    if not reachable_supports:
+        return None
+    return max(reachable_supports)
+
+
 def main():
     open_canvas(CANVAS_WIDTH, CANVAS_HEIGHT)
     pico2d_globals = pico2d.draw_rectangle.__globals__
@@ -286,7 +301,6 @@ def main():
                         if not is_airborne and current_time >= landing_until:
                             is_airborne = True
                             jump_started_at = current_time
-                            player_height = 0.0
                             vertical_velocity = JUMP_INITIAL_VELOCITY
                             landing_until = 0.0
                             was_falling = False
@@ -297,7 +311,6 @@ def main():
                             was_falling = False
                             if not is_airborne and current_time >= landing_until:
                                 is_airborne = True
-                                player_height = 0.0
                                 vertical_velocity = 0.0
                                 landing_until = 0.0
                     elif event.key == SDLK_z and not attack_pressed and night_movement_allowed:
@@ -416,11 +429,18 @@ def main():
 
             if (
                 not is_airborne
+                and current_time >= landing_until
+                and get_support_height(player_x, player_height) is None
+            ):
+                is_airborne = True
+                vertical_velocity = 0.0
+
+            if (
+                not is_airborne
                 and jetpack_active
                 and current_time >= landing_until
             ):
                 is_airborne = True
-                player_height = 0.0
                 vertical_velocity = 0.0
                 landing_until = 0.0
                 boost_animation_start = current_time
