@@ -781,7 +781,7 @@ def main():
                 shelter_image.draw(
                     shelter_x + screen_shake_x,
                     shelter_platform_y
-                    + PLATFORM_HEIGHT / 2
+                    - PLATFORM_HEIGHT / 2
                     + SHELTER_HEIGHT / 2
                     + screen_shake_y,
                     SHELTER_WIDTH,
