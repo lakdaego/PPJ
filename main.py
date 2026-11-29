@@ -174,6 +174,7 @@ def main():
         game_over = False
         night_elapsed = 0.0
         shelter_rest_used = False
+        shelter_warning_until = 0.0
         fuel_was_full_or_above_zero = True
         previous_time = perf_counter()
         idle_animation_start = previous_time
@@ -270,6 +271,12 @@ def main():
                     day_number += 1
                     is_night = False
                     night_elapsed = 0.0
+                elif (
+                    player_touching_shelter
+                    and not shelter_rest_used
+                    and hp < 3
+                ):
+                    shelter_warning_until = current_time + 2.0
                 elif not player_touching_shelter:
                     shelter_rest_used = False
 
@@ -668,6 +675,21 @@ def main():
                 timer_text,
                 (255, 255, 255),
             )
+            if (
+                shelter_warning_until > 0
+                and current_time < shelter_warning_until
+            ):
+                warning_text = "[전지가 부족합니다. 최소 3칸 필요]"
+                warning_width = sum(
+                    28 if "가" <= character <= "힣" else 14
+                    for character in warning_text
+                )
+                timer_font.draw(
+                    CANVAS_WIDTH / 2 - warning_width / 2,
+                    42,
+                    warning_text,
+                    (255, 80, 80),
+                )
             frame_image.clip_composite_draw(
                 frame_left,
                 frame_bottom,
