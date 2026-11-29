@@ -181,7 +181,7 @@ def generate_random_map():
     platforms = []
     shelters = []
     batteries = []
-    shelter_rooms = (1, 2, 3, 4, 5)
+    shelter_rooms = (2, 4)
 
     for room in range(6):
         height_bands = [35, 95, 155, 220, 290, 360, 430, 500, 570, 625]
@@ -221,7 +221,6 @@ def generate_random_map():
             shelter_height = shelter_platform[2]
             shelters.append((room, shelter_x, shelter_height))
 
-        battery_count = 2
         battery_candidates = [
             platform
             for platform in platforms
@@ -229,6 +228,7 @@ def generate_random_map():
             and platform[2] >= 110
         ]
         shuffle(battery_candidates)
+        battery_count = 1 if room in (0, 1, 3, 5) else 0
         for battery_platform in battery_candidates[:battery_count]:
             batteries.append(
                 (
