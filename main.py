@@ -109,6 +109,7 @@ PLATFORM_WIDTH = 110
 PLATFORM_HEIGHT = 14
 PLATFORM_RENDER_OFFSET_Y = 0
 PLATFORM_CONTACT_OFFSET_Y = 26
+PLATFORM_EDGE_PADDING = 36
 PLATFORM_LAYOUT = (
     (0, 170, 60, 150),
     (0, 390, 130, 90),
@@ -179,7 +180,7 @@ IDLE_REFERENCE_ANCHOR_Y = sum(IDLE_FRAME_ANCHOR_YS) / len(IDLE_FRAME_ANCHOR_YS)
 def get_support_height(player_x, player_height):
     supports = [0.0]
     for room, platform_x, room_height, platform_width in PLATFORM_LAYOUT:
-        if abs(player_x - platform_x) <= (PLAYER_SIZE + platform_width) / 2:
+        if abs(player_x - platform_x) <= platform_width / 2 + PLATFORM_EDGE_PADDING:
             supports.append(
                 float(
                     room * CANVAS_HEIGHT
@@ -491,7 +492,7 @@ def main():
                         )
                         if (
                             abs(player_x - platform_x)
-                            <= (PLAYER_SIZE + platform_width) / 2
+                            <= platform_width / 2 + PLATFORM_EDGE_PADDING
                             and previous_height >= platform_height
                             and player_height <= platform_height
                         ):
@@ -747,7 +748,7 @@ def main():
                 platform_image.draw(
                     platform_x + screen_shake_x,
                     platform_y + screen_shake_y,
-                    platform_width,
+                    platform_width + PLATFORM_EDGE_PADDING * 2,
                     12,
                 )
 
