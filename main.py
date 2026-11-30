@@ -380,10 +380,18 @@ def get_support_height(player_x, player_height, platform_layout):
     return max(reachable_supports)
 
 
-def create_monsters(platform_layout):
+def create_monsters(platform_layout, shelter_layout, battery_layout):
+    protected_platforms = {
+        tuple(location[:3]) for location in shelter_layout
+    } | {
+        tuple(location[:3]) for location in battery_layout
+    }
     monsters = []
     for room in range(TOTAL_FLOORS):
-        room_platforms = [platform for platform in platform_layout if platform[0] == room]
+        room_platforms = [
+            platform for platform in platform_layout
+            if platform[0] == room and tuple(platform[:3]) not in protected_platforms
+        ]
         safe_platforms = [
             platform for platform in room_platforms
             if MONSTER_SIZE
@@ -470,7 +478,7 @@ def main():
         )
         player_x = CANVAS_WIDTH // 2
         platform_layout, shelter_layout, map_battery_layout = generate_random_map()
-        monsters = create_monsters(platform_layout)
+        monsters = create_monsters(platform_layout, shelter_layout, map_battery_layout)
         left_pressed = False
         right_pressed = False
         space_pressed = False
@@ -561,7 +569,7 @@ def main():
                         is_attacking = False
                         attack_hit = False
                         platform_layout, shelter_layout, map_battery_layout = generate_random_map()
-                        monsters = create_monsters(platform_layout)
+                        monsters = create_monsters(platform_layout, shelter_layout, map_battery_layout)
                     elif event.key == SDLK_LEFT and night_movement_allowed:
                         left_pressed = True
                     elif event.key == SDLK_RIGHT and night_movement_allowed:
