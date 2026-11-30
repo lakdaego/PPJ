@@ -65,6 +65,9 @@ ATTACK_FRAME_ANCHOR_YS = (152, 152, 151, 151, 149, 151, 151, 155, 155)
 ATTACK_FRAME_SEQUENCE = (3, 4, 5, 6, 7, 8)
 ATTACK_FRAME_DURATIONS = (0.035, 0.035, 0.035, 0.06, 0.035, 0.035)
 ATTACK_TOTAL_DURATION = sum(ATTACK_FRAME_DURATIONS)
+ATTACK_ACTIVE_START = sum(ATTACK_FRAME_DURATIONS[:2])
+ATTACK_ACTIVE_END = sum(ATTACK_FRAME_DURATIONS[:5])
+ATTACK_RANGE = 105
 JUMP_INITIAL_VELOCITY = 464.5
 GRAVITY = 1400
 JUMP_APEX_TIME = JUMP_INITIAL_VELOCITY / GRAVITY
@@ -474,6 +477,7 @@ def main():
         jetpack_pressed = False
         attack_pressed = False
         is_attacking = False
+        attack_hit = False
         attack_started_at = 0.0
         facing = 1
         was_moving = False
@@ -555,6 +559,7 @@ def main():
                         jetpack_pressed = False
                         attack_pressed = False
                         is_attacking = False
+                        attack_hit = False
                         platform_layout, shelter_layout, map_battery_layout = generate_random_map()
                         monsters = create_monsters(platform_layout)
                     elif event.key == SDLK_LEFT and night_movement_allowed:
@@ -582,6 +587,7 @@ def main():
                         attack_pressed = True
                         if not is_attacking:
                             is_attacking = True
+                            attack_hit = False
                             attack_started_at = current_time
                 elif event.type == SDL_KEYUP:
                     if event.key == SDLK_LEFT:
@@ -1010,6 +1016,26 @@ def main():
                     jetpack_fuel = JETPACK_FUEL_MAX
                     fuel_was_full_or_above_zero = True
                     collected_batteries.add(battery_index)
+
+            attack_elapsed = current_time - attack_started_at
+            if (
+                is_attacking
+                and not attack_hit
+                and ATTACK_ACTIVE_START <= attack_elapsed <= ATTACK_ACTIVE_END
+                and not game_over
+            ):
+                for monster_index, monster in enumerate(monsters):
+                    attack_distance = (monster["x"] - player_x) * facing
+                    if (
+                        monster["room"] == camera_room
+                        and 0 <= attack_distance <= ATTACK_RANGE
+                        and abs((frame_y - camera_y) - monster["y"])
+                        <= (PLAYER_SIZE + MONSTER_HITBOX_HEIGHT) / 2
+                    ):
+                        del monsters[monster_index]
+                        hp = min(HP_MAX, hp + 1)
+                        attack_hit = True
+                        break
 
             contacting_monster = next(
                 (
