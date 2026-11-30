@@ -111,6 +111,9 @@ PLATFORM_HEIGHT = 14
 PLATFORM_RENDER_OFFSET_Y = 0
 PLATFORM_CONTACT_OFFSET_Y = 26
 PLATFORM_EDGE_PADDING = 10
+MONSTER_SIZE = 72
+MONSTER_SPEED = 85
+MONSTER_PLATFORM_OFFSET_Y = -12
 PLATFORM_LAYOUT = (
     (0, 170, 60, 150),
     (0, 390, 130, 90),
@@ -366,6 +369,39 @@ def get_support_height(player_x, player_height, platform_layout):
     return max(reachable_supports)
 
 
+def create_monsters(platform_layout):
+    monsters = []
+    for room in range(TOTAL_FLOORS):
+        room_platforms = [platform for platform in platform_layout if platform[0] == room]
+        safe_platforms = [
+            platform for platform in room_platforms
+            if MONSTER_SIZE
+            <= FLOOR_GROUND_Y + platform[2] + PLATFORM_RENDER_OFFSET_Y
+            <= CANVAS_HEIGHT - MONSTER_SIZE
+        ]
+        if not safe_platforms:
+            continue
+        room_platforms = safe_platforms
+        wide_platforms = [
+            platform for platform in room_platforms
+            if platform[3] >= MONSTER_SIZE + 40
+        ]
+        room_platforms = wide_platforms or room_platforms
+        _, platform_x, room_height, platform_width = room_platforms[
+            randrange(len(room_platforms))
+        ]
+        patrol_half_width = max(0, platform_width / 2 - MONSTER_SIZE / 2)
+        monsters.append({
+            "room": room,
+            "x": float(platform_x),
+            "y": FLOOR_GROUND_Y + room_height + PLATFORM_RENDER_OFFSET_Y + PLATFORM_HEIGHT / 2 + MONSTER_SIZE / 2 + MONSTER_PLATFORM_OFFSET_Y,
+            "min_x": platform_x - patrol_half_width,
+            "max_x": platform_x + patrol_half_width,
+            "direction": 1 if randint(0, 1) else -1,
+        })
+    return monsters
+
+
 def main():
     open_canvas(CANVAS_WIDTH, CANVAS_HEIGHT)
     pico2d_globals = pico2d.draw_rectangle.__globals__
@@ -418,8 +454,12 @@ def main():
         attack_sheet = load_image(
             str(Path(__file__).parent / "images" / "robot" / "robot_attack_sheet.png")
         )
+        monster_image = load_image(
+            str(Path(__file__).parent / "images" / "monster.png.png")
+        )
         player_x = CANVAS_WIDTH // 2
         platform_layout, shelter_layout, map_battery_layout = generate_random_map()
+        monsters = create_monsters(platform_layout)
         left_pressed = False
         right_pressed = False
         space_pressed = False
@@ -500,6 +540,7 @@ def main():
                         attack_pressed = False
                         is_attacking = False
                         platform_layout, shelter_layout, map_battery_layout = generate_random_map()
+                        monsters = create_monsters(platform_layout)
                     elif event.key == SDLK_LEFT and night_movement_allowed:
                         left_pressed = True
                     elif event.key == SDLK_RIGHT and night_movement_allowed:
@@ -542,6 +583,15 @@ def main():
 
             if not game_running:
                 break
+
+            for monster in monsters:
+                monster["x"] += monster["direction"] * MONSTER_SPEED * delta_time
+                if monster["x"] >= monster["max_x"]:
+                    monster["x"] = monster["max_x"]
+                    monster["direction"] = -1
+                elif monster["x"] <= monster["min_x"]:
+                    monster["x"] = monster["min_x"]
+                    monster["direction"] = 1
 
             if not game_over:
                 if (
@@ -974,6 +1024,18 @@ def main():
                     platform_y + screen_shake_y,
                     platform_width + PLATFORM_EDGE_PADDING * 2,
                     12,
+                )
+
+            for monster in monsters:
+                if monster["room"] != camera_room:
+                    continue
+                monster_image.composite_draw(
+                    0,
+                    "h" if monster["direction"] < 0 else "",
+                    monster["x"] + screen_shake_x,
+                    monster["y"] + screen_shake_y,
+                    MONSTER_SIZE,
+                    MONSTER_SIZE,
                 )
 
             if remaining_day_seconds <= 60.0:
