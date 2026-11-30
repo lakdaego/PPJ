@@ -118,6 +118,7 @@ MONSTER_SPEED = 85
 MONSTER_PLATFORM_OFFSET_Y = -12
 PLAYER_KNOCKBACK_SPEED = 300
 PLAYER_KNOCKBACK_DURATION = 0.24
+PLAYER_HIT_BOUNCE_SPEED = 300
 PLAYER_HIT_STUN_DURATION = 0.55
 PLAYER_HIT_BLINK_DURATION = 0.9
 PLAYER_HIT_BLINK_INTERVAL = 0.08
@@ -1039,6 +1040,14 @@ def main():
                 facing = player_knockback_direction
                 player_knockback_remaining = PLAYER_KNOCKBACK_DURATION
                 player_hit_started_at = current_time
+                is_airborne = True
+                vertical_velocity = max(
+                    vertical_velocity,
+                    PLAYER_HIT_BOUNCE_SPEED,
+                )
+                jump_started_at = current_time
+                landing_until = 0.0
+                was_falling = False
                 if hp == 0:
                     game_over = True
                     jetpack_pressed = False
