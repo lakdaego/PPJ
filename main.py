@@ -116,6 +116,11 @@ MONSTER_HITBOX_WIDTH = 36
 MONSTER_HITBOX_HEIGHT = 48
 MONSTER_SPEED = 85
 MONSTER_PLATFORM_OFFSET_Y = -12
+PLAYER_KNOCKBACK_SPEED = 230
+PLAYER_KNOCKBACK_DURATION = 0.16
+PLAYER_HIT_STUN_DURATION = 0.45
+PLAYER_HIT_BLINK_DURATION = 0.7
+PLAYER_HIT_BLINK_INTERVAL = 0.08
 PLATFORM_LAYOUT = (
     (0, 170, 60, 150),
     (0, 390, 130, 90),
@@ -483,6 +488,9 @@ def main():
         jetpack_active = False
         hp = 3
         monster_contact_active = False
+        player_knockback_direction = 0
+        player_knockback_remaining = 0.0
+        player_hit_started_at = -1.0
         collected_batteries = set()
         camera_room = 0
         day_elapsed = 0.0
@@ -526,6 +534,9 @@ def main():
                         landing_until = 0.0
                         hp = 3
                         monster_contact_active = False
+                        player_knockback_direction = 0
+                        player_knockback_remaining = 0.0
+                        player_hit_started_at = -1.0
                         jetpack_fuel = JETPACK_FUEL_MAX
                         fuel_was_full_or_above_zero = True
                         collected_batteries = set()
@@ -714,7 +725,16 @@ def main():
                 if remaining_day_seconds <= 30.0
                 else 1.0
             )
-            if direction and night_movement_allowed:
+            knockback_active = player_knockback_remaining > 0.0
+            hit_stun_active = (
+                current_time - player_hit_started_at < PLAYER_HIT_STUN_DURATION
+            )
+            if (
+                direction
+                and night_movement_allowed
+                and not knockback_active
+                and not hit_stun_active
+            ):
                 facing = direction
                 player_x = max(
                     PLAYER_MARGIN,
@@ -726,6 +746,22 @@ def main():
                         * movement_speed_multiplier
                         * delta_time,
                     ),
+                )
+
+            if knockback_active and night_movement_allowed:
+                player_x = max(
+                    PLAYER_MARGIN,
+                    min(
+                        CANVAS_WIDTH - PLAYER_MARGIN,
+                        player_x
+                        + player_knockback_direction
+                        * PLAYER_KNOCKBACK_SPEED
+                        * delta_time,
+                    ),
+                )
+                player_knockback_remaining = max(
+                    0.0,
+                    player_knockback_remaining - delta_time,
                 )
 
             if (
@@ -974,14 +1010,18 @@ def main():
                     fuel_was_full_or_above_zero = True
                     collected_batteries.add(battery_index)
 
-            monster_touching = any(
-                monster["room"] == camera_room
-                and abs(player_x - monster["x"])
-                <= (PLAYER_SIZE + MONSTER_HITBOX_WIDTH) / 2
-                and abs((frame_y - camera_y) - monster["y"])
-                <= (PLAYER_SIZE + MONSTER_HITBOX_HEIGHT) / 2
-                for monster in monsters
+            contacting_monster = next(
+                (
+                    monster for monster in monsters
+                    if monster["room"] == camera_room
+                    and abs(player_x - monster["x"])
+                    <= (PLAYER_SIZE + MONSTER_HITBOX_WIDTH) / 2
+                    and abs((frame_y - camera_y) - monster["y"])
+                    <= (PLAYER_SIZE + MONSTER_HITBOX_HEIGHT) / 2
+                ),
+                None,
             )
+            monster_touching = contacting_monster is not None
             if (
                 monster_touching
                 and not monster_contact_active
@@ -989,6 +1029,15 @@ def main():
                 and not game_over
             ):
                 hp = max(0, hp - 1)
+                if player_x == contacting_monster["x"]:
+                    player_knockback_direction = -contacting_monster["direction"]
+                else:
+                    player_knockback_direction = (
+                        1 if player_x > contacting_monster["x"] else -1
+                    )
+                facing = player_knockback_direction
+                player_knockback_remaining = PLAYER_KNOCKBACK_DURATION
+                player_hit_started_at = current_time
                 if hp == 0:
                     game_over = True
                     jetpack_pressed = False
@@ -1114,18 +1163,24 @@ def main():
                         BATTERY_SIZE,
                         BATTERY_SIZE,
                     )
-            frame_image.clip_composite_draw(
-                frame_left,
-                frame_bottom,
-                frame_width,
-                frame_height,
-                0,
-                flip,
-                frame_x + screen_shake_x,
-                frame_y - camera_y + screen_shake_y,
-                draw_width,
-                draw_height,
+            hit_elapsed = current_time - player_hit_started_at
+            player_visible = not (
+                0 <= hit_elapsed < PLAYER_HIT_BLINK_DURATION
+                and int(hit_elapsed / PLAYER_HIT_BLINK_INTERVAL) % 2 == 1
             )
+            if player_visible:
+                frame_image.clip_composite_draw(
+                    frame_left,
+                    frame_bottom,
+                    frame_width,
+                    frame_height,
+                    0,
+                    flip,
+                    frame_x + screen_shake_x,
+                    frame_y - camera_y + screen_shake_y,
+                    draw_width,
+                    draw_height,
+                )
             fuel_ratio = jetpack_fuel / JETPACK_FUEL_MAX
             fuel_fill_width = (HUD_WIDTH - 4) * fuel_ratio
             draw_rectangle(
