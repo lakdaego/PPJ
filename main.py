@@ -116,10 +116,10 @@ MONSTER_HITBOX_WIDTH = 36
 MONSTER_HITBOX_HEIGHT = 48
 MONSTER_SPEED = 85
 MONSTER_PLATFORM_OFFSET_Y = -12
-PLAYER_KNOCKBACK_SPEED = 230
-PLAYER_KNOCKBACK_DURATION = 0.16
-PLAYER_HIT_STUN_DURATION = 0.45
-PLAYER_HIT_BLINK_DURATION = 0.7
+PLAYER_KNOCKBACK_SPEED = 300
+PLAYER_KNOCKBACK_DURATION = 0.24
+PLAYER_HIT_STUN_DURATION = 0.55
+PLAYER_HIT_BLINK_DURATION = 0.9
 PLAYER_HIT_BLINK_INTERVAL = 0.08
 PLATFORM_LAYOUT = (
     (0, 170, 60, 150),
@@ -1025,6 +1025,7 @@ def main():
             if (
                 monster_touching
                 and not monster_contact_active
+                and current_time - player_hit_started_at >= PLAYER_HIT_BLINK_DURATION
                 and night_movement_allowed
                 and not game_over
             ):
