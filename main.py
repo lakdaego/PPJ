@@ -112,6 +112,8 @@ PLATFORM_RENDER_OFFSET_Y = 0
 PLATFORM_CONTACT_OFFSET_Y = 26
 PLATFORM_EDGE_PADDING = 10
 MONSTER_SIZE = 72
+MONSTER_HITBOX_WIDTH = 36
+MONSTER_HITBOX_HEIGHT = 48
 MONSTER_SPEED = 85
 MONSTER_PLATFORM_OFFSET_Y = -12
 PLATFORM_LAYOUT = (
@@ -480,6 +482,7 @@ def main():
         jetpack_fuel = JETPACK_FUEL_MAX
         jetpack_active = False
         hp = 3
+        monster_contact_active = False
         collected_batteries = set()
         camera_room = 0
         day_elapsed = 0.0
@@ -522,6 +525,7 @@ def main():
                         shelter_transition_until = 0.0
                         landing_until = 0.0
                         hp = 3
+                        monster_contact_active = False
                         jetpack_fuel = JETPACK_FUEL_MAX
                         fuel_was_full_or_above_zero = True
                         collected_batteries = set()
@@ -969,6 +973,27 @@ def main():
                     jetpack_fuel = JETPACK_FUEL_MAX
                     fuel_was_full_or_above_zero = True
                     collected_batteries.add(battery_index)
+
+            monster_touching = any(
+                monster["room"] == camera_room
+                and abs(player_x - monster["x"])
+                <= (PLAYER_SIZE + MONSTER_HITBOX_WIDTH) / 2
+                and abs((frame_y - camera_y) - monster["y"])
+                <= (PLAYER_SIZE + MONSTER_HITBOX_HEIGHT) / 2
+                for monster in monsters
+            )
+            if (
+                monster_touching
+                and not monster_contact_active
+                and night_movement_allowed
+                and not game_over
+            ):
+                hp = max(0, hp - 1)
+                if hp == 0:
+                    game_over = True
+                    jetpack_pressed = False
+            monster_contact_active = monster_touching
+
             flip = "h" if facing < 0 else ""
 
             remaining_day_seconds = max(
